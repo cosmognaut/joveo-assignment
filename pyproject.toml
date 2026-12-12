@@ -1,0 +1,22 @@
+[project]
+name = "joveo-assignment"
+version = "0.1.0"
+description = "Talent Market Scout Agent"
+requires-python = ">=3.13"
+dependencies = [
+    "langgraph>=1.2.0",
+    "langchain>=0.3",
+    "langchain-openai>=0.3",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "httpx>=0.27",
+    "pydantic>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
