@@ -35,31 +35,29 @@ vedette runs as an explicit LangGraph state machine that separates LLM judgment 
 
 ```mermaid
 flowchart TD
-    Start(["Role brief input"]) --> Intake["Intake: triage role, location and work mode"]
+    Start(["Role brief"]) --> Intake["Intake triage"]
 
-    Intake --> Scope{"Ambiguous scope?"}
-    Scope -->|Yes| Clarify(["HITL interrupt: clarify scope"])
-    Scope -->|No| ClearScope["Scope verified (no HITL needed)"]
-    Clarify --> Plan["Plan Search: title variants, country and currency"]
-    ClearScope --> Plan
+    Intake --> Scope{{"Ambiguous?"}}
+    Scope -->|Yes| Clarify(["HITL: clarify scope"])
+    Scope -->|No| Clear["Keep scope"]
+    Clarify --> Plan["Plan search"]
+    Clear --> Plan
 
-    Plan --> Review{"Review search plan?"}
-    Review -->|Yes| Approve(["HITL interrupt: edit and approve plan"])
-    Review -->|No| AutoProceed["Auto-proceed with generated plan"]
-    Approve --> Fetch["Fetch Postings: JSearch v2 or demo cache"]
-    AutoProceed --> Fetch
+    Plan --> Review{{"Review plan?"}}
+    Review -->|Yes| Approve(["HITL: approve plan"])
+    Review -->|No| Auto["Auto-proceed"]
+    Approve --> Fetch["Fetch postings"]
+    Auto --> Fetch
 
-    Fetch --> Volume{"Raw postings under 15 and retries under 2?"}
-    Volume -->|Yes| Broaden["Broaden Search: relax query, location or date (max 2x)"]
+    Fetch --> Gate{{"Posting count?"}}
+    Gate -->|"Under 15 (max 2x)"| Broaden["Broaden search"]
     Broaden --> Fetch
+    Gate -->|"Ready"| Analyze["Analyze batches (parallel)"]
+    Gate -->|"0 after retries"| Skip["Skip analysis"]
+    Analyze --> Brief["Stats & brief"]
+    Skip --> Brief
 
-    Volume -->|No| HasPosts{"Any postings found?"}
-    HasPosts -->|Yes| Analyze["Analyze Batch: parallel relevance and skill extraction (Send chunks of 10)"]
-    HasPosts -->|No| SkipAnalysis["Skip batch analysis (0 postings)"]
-    Analyze --> Brief["Aggregate and Brief: Python stats, FX and grounded brief"]
-    SkipAnalysis --> Brief
-
-    Brief --> Done(["Client-ready brief (UI / Markdown / JSON)"])
+    Brief --> Done(["Client brief (UI / MD / JSON)"])
 
     classDef hitl fill:#fef3c7,stroke:#d97706,color:#111827
     classDef step fill:#eff6ff,stroke:#2563eb,color:#111827
@@ -67,8 +65,8 @@ flowchart TD
     classDef terminal fill:#f3f4f6,stroke:#4b5563,color:#111827
 
     class Clarify,Approve hitl
-    class Intake,ClearScope,Plan,AutoProceed,Fetch,Broaden,Analyze,SkipAnalysis,Brief step
-    class Scope,Review,Volume,HasPosts decision
+    class Intake,Clear,Plan,Auto,Fetch,Broaden,Analyze,Skip,Brief step
+    class Scope,Review,Gate decision
     class Start,Done terminal
 ```
 
