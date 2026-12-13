@@ -90,6 +90,11 @@ def _percentile(sorted_vals: list[float], q: float) -> float:
     return sorted_vals[lo] + (sorted_vals[hi] - sorted_vals[lo]) * (pos - lo)
 
 
+def _short_id(posting_id: str, limit: int = 24) -> str:
+    pid = str(posting_id)
+    return pid if len(pid) <= limit else f"{pid[:8]}…{pid[-4:]}"
+
+
 def _annual_usd(
     posting: JobPosting,
     fx_rates: dict[str, float],
@@ -107,11 +112,12 @@ def _annual_usd(
     annual = (sum(values) / len(values)) * _PERIOD_TO_ANNUAL[period]
     currency = (posting.currency or "").upper()
     rate = fx_rates.get(currency)
+    short_id = _short_id(posting.id)
     if not currency or not rate or rate <= 0:
-        assumptions.append(f"No FX rate for {currency or 'unknown'}; posting {posting.id} skipped")
+        assumptions.append(f"No FX rate for {currency or 'unknown'}; posting {short_id} skipped")
         return None
     if posting.currency_inferred:
-        assumptions.append(f"Inferred salary currency {currency} for posting {posting.id}")
+        assumptions.append(f"Inferred salary currency {currency} for posting {short_id}")
     if period in ("weekly", "daily", "hourly"):
         assumptions.append("Hourly/daily/weekly salaries annualized assuming 40h/week FTE")
     return annual / rate

@@ -418,14 +418,13 @@ export function BriefCanvas({
       </section>
 
       {/* 3-Column Market Breakdown & Methodology */}
-      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:items-stretch">
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:items-start">
         <div className="min-w-0 lg:col-span-4">
           <HorizontalBarList
             title="Top Skills"
             items={stats.top_skills}
             emptyLabel="No verified skills extracted."
             barColor="bg-[#2563FF]"
-            className="h-full"
           />
         </div>
 
@@ -435,7 +434,6 @@ export function BriefCanvas({
             items={stats.top_employers}
             emptyLabel="No employers recorded."
             barColor="bg-[#A86BFF]"
-            className="h-full"
           />
         </div>
 
@@ -466,7 +464,7 @@ export function BriefCanvas({
             )}
           </div>
 
-          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl bg-[#121936] p-5">
+          <div className="min-w-0 overflow-hidden rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center gap-2 pb-1">
               <Info className="h-4 w-4 text-slate-300" />
               <h2 className="text-sm font-medium text-white">
@@ -499,12 +497,18 @@ export function BriefCanvas({
                   Statistical Assumptions
                 </span>
                 <ul className="mt-2 space-y-1.5 text-xs text-slate-200">
-                  {stats.assumptions.map((assumption, idx) => (
-                    <li key={idx} className="flex min-w-0 items-start gap-2">
-                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-300" />
-                      <span className="min-w-0 [overflow-wrap:anywhere]">{assumption}</span>
-                    </li>
-                  ))}
+                  {stats.assumptions.map((assumption, idx) => {
+                    const display = assumption.replace(
+                      /\bposting ([A-Za-z0-9+/=_-]{25,})\b/g,
+                      (_, id: string) => `posting ${id.slice(0, 8)}…${id.slice(-4)}`,
+                    );
+                    return (
+                      <li key={idx} className="flex min-w-0 items-start gap-2">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-300" />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{display}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ) : null}

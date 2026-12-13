@@ -1335,3 +1335,52 @@ def test_demo_cache_path_traversal_and_missing_fall_back(monkeypatch):
         config={"configurable": {"thread_id": "t-no-key"}},
     )
     assert calls["n"] == 1
+
+
+def test_null_country_currency_inference_and_short_assumption_ids(monkeypatch):
+    long_id = "bXZVWUNIcDN2VHFnV3g1N0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXWG90"
+    postings = [
+        _posting(
+            id=long_id,
+            title="Remote Backend Engineer",
+            location="Anywhere",
+            country=None,
+            currency=None,
+            salary_min=125_000,
+            salary_max=155_000,
+            salary_period="annual",
+        ),
+        _posting(
+            id="foreign-ca-1",
+            title="Canadian Backend Engineer",
+            location="Toronto, ON",
+            country="CA",
+            currency=None,
+            salary_min=130_000,
+            salary_max=130_000,
+            salary_period="annual",
+        ),
+    ]
+    analyses = [PostingAnalysis(id=p.id, relevant=True) for p in postings]
+
+    _fake_invoke(monkeypatch)
+    monkeypatch.setattr(graph_mod, "get_fx_rates", lambda: (FX_RATES, []))
+    out = graph_mod.aggregate_and_brief(
+        {
+            "role": "Backend Engineer",
+            "location": "Austin, TX",
+            "search_plan": SearchPlan(country_code="us", local_currency="USD"),
+            "postings": postings,
+            "batch_results": analyses,
+            "run_notes": [],
+            "api_warnings": [],
+        }
+    )
+    stats = out["computed_stats"]
+    assert stats.disclosed_count == 1
+    assert stats.median == 140_000.0
+    assert stats.currency_inferred is True
+    assert f"Inferred salary currency USD for posting {long_id[:8]}…{long_id[-4:]}" in stats.assumptions
+    assert "No FX rate for unknown; posting foreign-ca-1 skipped" in stats.assumptions
+    assert all(long_id not in a for a in stats.assumptions)
+

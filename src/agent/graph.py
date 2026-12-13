@@ -639,7 +639,7 @@ def aggregate_and_brief(state: AgentState) -> dict:
         and not p.currency
         and local_currency
         and plan_country
-        and (p.country or "").strip().upper() == plan_country
+        and (not (p.country or "").strip() or (p.country or "").strip().upper() == plan_country)
         else p
         for p in postings
     ]
