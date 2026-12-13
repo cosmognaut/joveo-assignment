@@ -282,13 +282,13 @@ export function PostingsTable({
               </button>
             ) : null}
           </div>
-          <pre className="font-mono max-h-[420px] overflow-auto rounded-xl bg-[#1A244A] p-4 text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
+          <pre className="font-mono max-h-[420px] overflow-auto rounded-xl bg-[#1A244A] p-4 text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] text-slate-200">
             {briefMarkdown || "No markdown rendered."}
           </pre>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 p-5 lg:grid-cols-2">
-          <div>
+          <div className="min-w-0">
             <h3 className="text-xs font-medium uppercase tracking-wider text-slate-300">
               Run Notes ({runNotes.length})
             </h3>
@@ -299,7 +299,7 @@ export function PostingsTable({
                 {runNotes.map((note, idx) => (
                   <li
                     key={idx}
-                    className="rounded-xl bg-[#1A244A] px-3 py-2 text-xs text-slate-200"
+                    className="rounded-xl bg-[#1A244A] px-3 py-2 text-xs text-slate-200 [overflow-wrap:anywhere]"
                   >
                     {note}
                   </li>
@@ -307,7 +307,7 @@ export function PostingsTable({
               </ul>
             )}
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-medium uppercase tracking-wider text-slate-300">
                 Structured Brief JSON

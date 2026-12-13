@@ -494,9 +494,9 @@ export function WorkbenchPage({
         {/* Inline Retry / Error Banner */}
         {errorMessage ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-rose-500/15 px-4 py-3 text-xs text-rose-200">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0" />
-              <span>{errorMessage}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{errorMessage}</span>
             </div>
             {lastRequestRef.current ? (
               <button

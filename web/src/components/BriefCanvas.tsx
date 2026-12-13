@@ -51,10 +51,10 @@ function HorizontalBarList({
   const max = Math.max(...items.map((i) => i.count), 1);
 
   return (
-    <div className="rounded-2xl bg-[#121936] p-5">
+    <div className="min-w-0 rounded-2xl bg-[#121936] p-5">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium text-white">{title}</h3>
-        <span className="font-mono-num text-[11px] text-slate-300">
+        <span className="font-mono-num shrink-0 text-[11px] text-slate-300">
           {items.length} tracked
         </span>
       </div>
@@ -147,7 +147,7 @@ export function BriefCanvas({
       {/* Executive Header */}
       <section className="rounded-2xl bg-[#121936] p-6">
         <div className="flex flex-col justify-between gap-4 pb-4 md:flex-row md:items-start">
-          <div className="space-y-2">
+          <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusPill tone={outlookTone(briefJson.hiring_outlook)} dot microTag>
                 {briefJson.hiring_outlook}
@@ -161,11 +161,11 @@ export function BriefCanvas({
                 </span>
               ) : null}
             </div>
-            <h1 className="text-3xl font-medium tracking-[-0.025em] text-white sm:text-4xl">
+            <h1 className="text-3xl font-medium tracking-[-0.025em] text-white [overflow-wrap:anywhere] sm:text-4xl">
               {briefJson.role}
             </h1>
             {briefJson.hiring_outlook_reason ? (
-              <p className="text-xs font-normal text-slate-200">
+              <p className="text-xs font-normal text-slate-200 [overflow-wrap:anywhere]">
                 <span className="font-medium text-slate-300">Outlook rationale:</span>{" "}
                 {briefJson.hiring_outlook_reason}
               </p>
@@ -221,18 +221,18 @@ export function BriefCanvas({
           </div>
         </div>
 
-        <p className="mt-1 max-w-4xl text-sm leading-relaxed text-slate-200">
+        <p className="mt-1 max-w-4xl text-sm leading-relaxed text-slate-200 [overflow-wrap:anywhere]">
           {briefJson.summary}
         </p>
       </section>
 
       {/* 4-Card KPI & Benchmark Strip */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="rounded-2xl bg-[#121936] p-5 lg:col-span-2">
+        <div className="min-w-0 rounded-2xl bg-[#121936] p-5 lg:col-span-2">
           <CompTrack stats={stats} />
         </div>
 
-        <div className="flex flex-col justify-between space-y-4 rounded-2xl bg-[#121936] p-5">
+        <div className="flex min-w-0 flex-col justify-between space-y-4 rounded-2xl bg-[#121936] p-5">
           <div className="space-y-3">
             <div>
               <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
@@ -268,7 +268,7 @@ export function BriefCanvas({
           </span>
         </div>
 
-        <div className="flex flex-col space-y-4 rounded-2xl bg-[#121936] p-5">
+        <div className="flex min-w-0 flex-col space-y-4 rounded-2xl bg-[#121936] p-5">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
               Posting Recency
@@ -315,12 +315,12 @@ export function BriefCanvas({
           </div>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl bg-[#121936] p-5">
+        <div className="flex min-w-0 flex-col justify-between rounded-2xl bg-[#121936] p-5">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
               Positioning &amp; Channels
             </span>
-            <p className="mt-1.5 text-sm font-medium text-white">
+            <p className="mt-1.5 text-sm font-medium text-white [overflow-wrap:anywhere]">
               {briefJson.recommendations.suggested_job_title || briefJson.role}
             </p>
             <span className="mt-0.5 block text-[11px] text-slate-300">
@@ -348,7 +348,7 @@ export function BriefCanvas({
       {/* 2-Column Analytical Grid */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left ~60% (7 cols) */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="min-w-0 space-y-5 lg:col-span-7">
           <div className="rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center justify-between gap-2 pb-1">
               <div className="flex items-center gap-2">
@@ -371,7 +371,9 @@ export function BriefCanvas({
                     key={idx}
                     className="rounded-xl bg-[#1A244A] p-3.5"
                   >
-                    <p className="text-sm leading-snug text-slate-100">{insight.claim}</p>
+                    <p className="text-sm leading-snug text-slate-100 [overflow-wrap:anywhere]">
+                      {insight.claim}
+                    </p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <StatusPill tone={confidenceTone(insight.confidence)} dot microTag>
                         {insight.confidence} confidence
@@ -406,7 +408,7 @@ export function BriefCanvas({
         </div>
 
         {/* Right ~40% (5 cols) */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="min-w-0 space-y-5 lg:col-span-5">
           <div className="rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center gap-2 pb-1">
               <Award className="h-4 w-4 text-[#12D14B]" />
@@ -433,7 +435,7 @@ export function BriefCanvas({
             )}
           </div>
 
-          <div className="rounded-2xl bg-[#121936] p-5">
+          <div className="min-w-0 overflow-hidden rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center gap-2 pb-1">
               <Info className="h-4 w-4 text-slate-300" />
               <h2 className="text-sm font-medium text-white">
@@ -461,15 +463,15 @@ export function BriefCanvas({
             </div>
 
             {stats.assumptions.length > 0 ? (
-              <div className="mt-4">
+              <div className="mt-4 min-w-0">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
                   Statistical Assumptions
                 </span>
                 <ul className="mt-2 space-y-1.5 text-xs text-slate-200">
                   {stats.assumptions.map((assumption, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
+                    <li key={idx} className="flex min-w-0 items-start gap-2">
                       <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-300" />
-                      <span>{assumption}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{assumption}</span>
                     </li>
                   ))}
                 </ul>
@@ -477,14 +479,16 @@ export function BriefCanvas({
             ) : null}
 
             {apiWarnings.length > 0 ? (
-              <div className="mt-4 rounded-xl bg-amber-500/15 p-3">
+              <div className="mt-4 min-w-0 rounded-xl bg-amber-500/15 p-3">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-amber-200">
-                  <AlertTriangle className="h-3.5 w-3.5" />
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                   API Warnings
                 </div>
                 <ul className="mt-1.5 space-y-1 text-xs text-amber-200">
                   {apiWarnings.map((warning, idx) => (
-                    <li key={idx}>{warning}</li>
+                    <li key={idx} className="[overflow-wrap:anywhere]">
+                      {warning}
+                    </li>
                   ))}
                 </ul>
               </div>
