@@ -535,6 +535,88 @@ def test_get_fx_rates_fetches_caches_and_degrades(monkeypatch, tmp_path):
     assert warn3 and "offline" in warn3[0]
 
 
+def test_description_salary_fallback_positive_cases():
+    cases = [
+        ("The salary range for this role is $195,000 - $230,000 per year.", "US", 195000.0, 230000.0, "annual", "USD"),
+        ("Compensation Range: $220K - $260K", "US", 220000.0, 260000.0, "annual", "USD"),
+        ("Pay rates are between $165,000 and $180,000 per year.", "US", 165000.0, 180000.0, "annual", "USD"),
+        ("New York Pay Range: $150,567.28 - $225,850.92", "US", 150567.28, 225850.92, "annual", "USD"),
+        ("Contract rate: $75 - $95 per hour.", "US", 75.0, 95.0, "hourly", "USD"),
+        ("Hourly rate: $70/hr - $90/hr W2.", "US", 70.0, 90.0, "hourly", "USD"),
+        ("Base package: £80,000 - £100,000", "GB", 80000.0, 100000.0, "annual", "GBP"),
+        ("Compensation: €75,000 - €95,000", "DE", 75000.0, 95000.0, "annual", "EUR"),
+        ("Target range: USD 150,000 - 180,000", None, 150000.0, 180000.0, "annual", "USD"),
+        ("Salary: $120,000 - $150,000 CAD", "CA", 120000.0, 150000.0, "annual", None),
+    ]
+    for text, country, exp_min, exp_max, exp_period, exp_curr in cases:
+        s_min, s_max, s_period, s_curr, s_str = tools_mod._extract_salary_from_text(text, country)
+        assert s_min == exp_min, text
+        assert s_max == exp_max, text
+        assert s_period == exp_period, text
+        assert s_curr == exp_curr, text
+        assert s_str is not None, text
+
+
+def test_description_salary_fallback_negative_cases_and_precedence():
+    negatives = [
+        ("Raised $150,000 - $200,000 in seed funding last quarter.", "US"),
+        ("Eligible for a $5,000 - $10,000 sign-on bonus upon joining.", "US"),
+        ("Receive $50,000 - $80,000 equity grant per year.", "US"),
+        ("Range is $50,000 - $300,000 depending on track.", "US"),  # high > 3 * low
+        ("Team budget $50 - $75 for snacks.", "US"),  # < 20k without explicit period
+    ]
+    for text, country in negatives:
+        s_min, s_max, s_period, s_curr, s_str = tools_mod._extract_salary_from_text(text, country)
+        assert (s_min, s_max, s_period, s_curr, s_str) == (None, None, "unknown", None, None), text
+
+    # Structured JSearch salary fields always take precedence over description text
+    raw = _job(
+        job_min_salary=140000,
+        job_max_salary=160000,
+        job_salary_period="YEAR",
+        job_salary_string="$140k - $160k",
+        job_description="Salary range: $195,000 - $230,000 per year.",
+    )
+    mapped = tools_mod._map_posting(raw)
+    assert mapped.salary_min == 140000.0
+    assert mapped.salary_max == 160000.0
+    assert mapped.salary_extracted_from_text is False
+
+    # Null structured salary falls back to description text
+    raw_null = _job(
+        job_min_salary=None,
+        job_max_salary=None,
+        job_salary_period=None,
+        job_salary_string=None,
+        job_description="The salary range for this role is $195,000 - $230,000 per year.",
+    )
+    mapped_fallback = tools_mod._map_posting(raw_null)
+    assert mapped_fallback.salary_min == 195000.0
+    assert mapped_fallback.salary_max == 230000.0
+    assert mapped_fallback.salary_period == "annual"
+    assert mapped_fallback.currency == "USD"
+    assert mapped_fallback.salary_extracted_from_text is True
+
+
+def test_compute_stats_logs_salary_text_extraction_provenance():
+    p = _posting(
+        id="ext-1",
+        salary_min=195000.0,
+        salary_max=230000.0,
+        salary_period="annual",
+        currency="USD",
+        salary_extracted_from_text=True,
+    )
+    stats = compute_market_stats([p], [PostingAnalysis(id="ext-1", relevant=True)], FX_RATES, now=NOW)
+    assert stats.disclosed_count == 1
+    assert stats.median == 212500.0
+    assert (
+        "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null"
+        in stats.assumptions
+    )
+
+
+
 # --------------------------------------------------------------------------- #
 # prompts.py & markdown.py
 # --------------------------------------------------------------------------- #
@@ -713,7 +795,7 @@ def test_invoke_structured_prefers_json_for_chat_openai_and_backs_off_429(monkey
     assert res.title_variants == ["Fast JSON"]
     assert events == ["json", "json"]
     assert len(sleeps) == 1
-    assert 2.25 <= sleeps[0] <= 3.25
+    assert 2.8 <= sleeps[0] <= 3.8
 
 
 def _fake_invoke(monkeypatch, *, ambiguous=False, questions=None, work_mode="unspecified", batch_skills=None):
@@ -1083,6 +1165,49 @@ def test_api_interrupt_none_resume_and_streams(monkeypatch):
     assert client.post("/runs/missing/resume/stream", json={"resume": {}}).status_code == 404
 
 
+def test_api_sse_emits_structured_error_on_stream_failure(monkeypatch):
+    from api import app as api_mod
+
+    class FailingGraph:
+        def stream(self, inputs, config=None):
+            yield {"intake": {}}
+            raise RuntimeError("rate limit exhausted")
+
+        def get_state(self, config):
+            return None
+
+    api_mod._graph = FailingGraph()
+    client = TestClient(api_mod.app)
+    with client.stream("POST", "/runs/stream", json={"role": "Engineer", "location": "Austin"}) as s:
+        assert s.status_code == 200
+        events = [json.loads(line[6:]) for line in s.iter_lines() if line.startswith("data: ")]
+    assert events[0] == {"event": "node", "node": "intake"}
+    assert events[-1]["status"] == "error"
+    assert "rate limit exhausted" in events[-1]["error"]
+
+
+def test_execute_tool_calls_uses_structured_planner_for_chat_openai(monkeypatch):
+    class FakeChatOpenAI(graph_mod.ChatOpenAI):
+        def bind_tools(self, tools):
+            raise AssertionError("bind_tools should be bypassed for ChatOpenAI endpoints")
+
+    monkeypatch.setattr(graph_mod, "get_llm", lambda model=None: FakeChatOpenAI(model="m", api_key="k"))
+    monkeypatch.setattr(
+        graph_mod,
+        "invoke_structured",
+        lambda schema, messages, retries=3: graph_mod._PlannedCalls(
+            calls=[graph_mod._JSearchCall(query="backend engineer austin", country="us")]
+        ),
+    )
+    monkeypatch.setattr(tools_mod, "_fetch", lambda params: (_many_raw_postings(2), None, []))
+    postings, warnings, notes, queries = graph_mod._execute_tool_calls(
+        {"role": "Backend Engineer", "location": "Austin, TX", "search_plan": SearchPlan(title_variants=["Backend Engineer"])}
+    )
+    assert queries == ["backend engineer austin"]
+    assert len(postings) == 2 and warnings == []
+    assert any("backend engineer austin" in n for n in notes)
+
+
 def test_cli_run_exports_json_and_markdown(monkeypatch, tmp_path):
     import importlib.util
     from pathlib import Path
@@ -1122,20 +1247,27 @@ def _forbid_fetch(monkeypatch):
     monkeypatch.setattr(tools_mod, "_fetch", boom)
 
 
-def test_demo_cache_data_analyst_bangalore_end_to_end(monkeypatch):
+def test_demo_cache_senior_backend_nyc_end_to_end(monkeypatch):
     _fake_invoke(monkeypatch, ambiguous=False)
     _forbid_fetch(monkeypatch)
     g = graph_mod.build_graph()
     result = g.invoke(
-        {"user_id": "demo", "role": "Data Analyst", "location": "Bengaluru", "demo_cache_key": "data_analyst_bangalore"},
-        config={"configurable": {"thread_id": "t-demo-da"}},
+        {
+            "user_id": "demo",
+            "role": "Senior Backend Engineer",
+            "location": "New York, NY",
+            "work_mode": "any",
+            "preferred_currency": "USD",
+            "demo_cache_key": "senior_backend_nyc",
+        },
+        config={"configurable": {"thread_id": "t-demo-nyc"}},
     )
-    # 25 cached postings load; state dedupe drops one duplicate title/company/location tuple.
-    assert len(result["postings"]) == 24
-    assert len(result["batch_results"]) == 24
-    assert result["computed_stats"].total_fetched == 24
+    assert len(result["postings"]) == 44
+    assert len(result["batch_results"]) == 44
+    assert result["computed_stats"].total_fetched == 44
+    assert result["computed_stats"].disclosed_count > 0
     assert result["market_brief"] is not None
-    assert "Demo cache 'data_analyst_bangalore': loaded 25 cached postings (0 JSearch credits spent)" in result["run_notes"]
+    assert "Demo cache 'senior_backend_nyc': loaded 44 cached postings (0 JSearch credits spent)" in result["run_notes"]
     assert not any("Query '" in n for n in result["run_notes"])
 
 
@@ -1154,9 +1286,9 @@ def test_demo_cache_engineer_texas_via_hitl_clarify_and_api(monkeypatch):
     assert paused["__interrupt__"][0].value["type"] == "clarification"
     assert not paused.get("postings")
     resumed = g.invoke(Command(resume={"answers": ["Austin, TX"], "location": "Austin, TX"}), config=cfg)
-    assert len(resumed["postings"]) == 29
-    assert len(resumed["batch_results"]) == 29
-    assert "Demo cache 'engineer_texas': loaded 29 cached postings (0 JSearch credits spent)" in resumed["run_notes"]
+    assert len(resumed["postings"]) == 39
+    assert len(resumed["batch_results"]) == 39
+    assert "Demo cache 'engineer_texas': loaded 39 cached postings (0 JSearch credits spent)" in resumed["run_notes"]
 
     # FastAPI path loads the cache without spending credits too
     _fake_invoke(monkeypatch, ambiguous=False)
@@ -1170,7 +1302,7 @@ def test_demo_cache_engineer_texas_via_hitl_clarify_and_api(monkeypatch):
     assert body["brief_json"] is not None
     assert body["brief_markdown"].startswith("# Talent Market Brief")
     got = client.get(f"/runs/{body['thread_id']}").json()
-    assert len(got["postings"]) == 29
+    assert len(got["postings"]) == 39
     assert any("engineer_texas" in n for n in got["run_notes"])
 
 
@@ -1186,7 +1318,7 @@ def test_demo_cache_path_traversal_and_missing_fall_back(monkeypatch):
     monkeypatch.setattr(tools_mod, "_fetch", fake_fetch)
     g = graph_mod.build_graph()
 
-    for bad_key in ("../secrets", "../../etc/passwd", "data_analyst_bangalore/../../x", "does_not_exist"):
+    for bad_key in ("../secrets", "../../etc/passwd", "senior_backend_nyc/../../x", "does_not_exist"):
         calls["n"] = 0
         result = g.invoke(
             {"user_id": "u", "role": "Python", "location": "Remote", "demo_cache_key": bad_key},

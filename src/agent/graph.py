@@ -3,6 +3,7 @@ import logging
 import os
 import random
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched, zip_longest
@@ -47,6 +48,8 @@ _VALID_WORK_MODES = frozenset(get_args(WorkMode.__value__))
 _JSEARCH_ARG_KEYS = frozenset(search_jsearch_jobs.args)
 _DEMO_CACHE_DIR = Path(__file__).resolve().parent / "demo_cache"
 _DEMO_CACHE_KEY_RE = re.compile(r"[A-Za-z0-9_-]+")
+_LLM_GATE = threading.Lock()
+_LLM_NEXT_AT = 0.0
 
 BASE_URL = os.getenv("LLM_BASE_URL")
 MODEL = os.getenv("LLM_MODEL")
@@ -116,12 +119,28 @@ def _is_timeout(exc: Exception) -> bool:
     return "timed out" in msg or "timeout" in msg
 
 
+def _wait_for_llm_slot(min_spacing: float = 0.85) -> None:
+    global _LLM_NEXT_AT
+    with _LLM_GATE:
+        now = time.monotonic()
+        scheduled = max(now, _LLM_NEXT_AT)
+        _LLM_NEXT_AT = scheduled + min_spacing
+    wait = scheduled - now
+    if wait > 0:
+        time.sleep(wait)
+
+
+def _push_rate_limit_cooldown(cooldown: float) -> None:
+    global _LLM_NEXT_AT
+    with _LLM_GATE:
+        _LLM_NEXT_AT = max(_LLM_NEXT_AT, time.monotonic() + cooldown)
+
+
 def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retries: int = 3) -> T:
     """
     Call the primary (and optional fallback) model and return a validated instance of schema.
     Prefers direct JSON schema extraction on ChatOpenAI endpoints (significantly faster than tool-calling
-    on OpenAI-compatible inference gateways) and backs off with jitter on HTTP 429 without hammering
-    slow fallback calls in the same attempt.
+    on OpenAI-compatible inference gateways) and backs off with shared cross-thread jitter on HTTP 429.
     """
     primary = MODEL
     fallback = FALLBACK_MODEL or MODEL
@@ -131,9 +150,10 @@ def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retri
     for model_idx, model in enumerate(models):
         llm = get_llm(model)
         prefer_json = isinstance(llm, ChatOpenAI)
+        pace_calls = type(llm) is ChatOpenAI
         attempt = 0
         rate_limit_hits = 0
-        max_rate_limits = 4
+        max_rate_limits = 6
         while attempt < retries:
             steps = (
                 (
@@ -149,6 +169,8 @@ def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retri
             hit_rate_limit = False
             for mode, fn in steps:
                 try:
+                    if pace_calls:
+                        _wait_for_llm_slot()
                     if (result := fn()) is not None:
                         return result
                     last_error = ValueError("returned None")
@@ -158,7 +180,9 @@ def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retri
                         rate_limit_hits += 1
                         has_more = (rate_limit_hits <= max_rate_limits) or (model_idx + 1 < len(models))
                         if has_more and rate_limit_hits <= max_rate_limits:
-                            delay = min(2.0 * rate_limit_hits, 8.0) + random.uniform(0.25, 1.25)
+                            delay = min(2.5 * rate_limit_hits, 12.0) + random.uniform(0.3, 1.3)
+                            if pace_calls:
+                                _push_rate_limit_cooldown(delay)
                             logger.warning(
                                 "rate limited on %s (%s, %s, rl %d/%d); backing off %.2fs",
                                 schema.__name__,
@@ -171,7 +195,7 @@ def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retri
                             time.sleep(delay)
                             hit_rate_limit = True
                         elif model_idx + 1 < len(models):
-                            attempt = retries  # exhaust this model and try fallback
+                            attempt = retries
                         else:
                             attempt = retries
                         break
@@ -414,15 +438,17 @@ def _execute_tool_calls(state: AgentState) -> tuple[list[dict], list[str], list[
 
     notes: list[str] = []
     raw_calls: list[dict[str, Any]] = []
-    try:
-        ai = get_llm().bind_tools([search_jsearch_jobs]).invoke(messages)
-        raw_calls = [
-            call["args"]
-            for call in (getattr(ai, "tool_calls", None) or [])[:2]
-            if call.get("name") == search_jsearch_jobs.name and isinstance(call.get("args"), dict)
-        ]
-    except Exception as exc:  # noqa: BLE001
-        notes.append(f"Tool-calling unsupported ({exc}); planning via JSON")
+    llm = get_llm()
+    if not isinstance(llm, ChatOpenAI):
+        try:
+            ai = llm.bind_tools([search_jsearch_jobs]).invoke(messages)
+            raw_calls = [
+                call["args"]
+                for call in (getattr(ai, "tool_calls", None) or [])[:2]
+                if call.get("name") == search_jsearch_jobs.name and isinstance(call.get("args"), dict)
+            ]
+        except Exception as exc:  # noqa: BLE001
+            notes.append(f"Tool-calling unsupported ({exc}); planning via JSON")
 
     if not raw_calls:
         try:

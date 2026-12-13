@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import time
 import httpx
@@ -56,6 +57,109 @@ _JSEARCH_FIELDS = ",".join(
     ]
 )
 
+_SALARY_RANGE_RE = re.compile(
+    r"(?<![A-Za-z0-9.])"
+    r"(?P<curr1>CA\$|A\$|US\$|USD\$?|CAD|AUD|INR|[£€₹$])\s*"
+    r"(?P<n1>\d+(?:,\d+)*(?:\.\d+)?)\s*(?P<k1>[kK])?"
+    r"(?P<u1>\s*(?:/|per\s+|a\s+)?(?:hours?|hrs?|days?|weeks?|wks?|months?|mos?|years?|yrs?|annually|annual|p\.a\.))?"
+    r"\s*(?:[-–—]|\bto\b|\band\b)\s*"
+    r"(?:CA\$|A\$|US\$|USD\$?|CAD|AUD|INR|[£€₹$])?\s*"
+    r"(?P<n2>\d+(?:,\d+)*(?:\.\d+)?)\s*(?P<k2>[kK])?(?!\d)"
+    r"(?P<u2>\s*(?:/|per\s+|a\s+)?(?:hours?|hrs?|hourly|days?|daily|weeks?|wks?|weekly|months?|mos?|monthly|years?|yrs?|yearly|annually|annual|p\.a\.?))?",
+    re.IGNORECASE,
+)
+
+_NON_SALARY_RE = re.compile(
+    r"(?:funding|raised|valuation|revenue|\barr\b|\bseries[\s-]+[a-z0-9]+\b|stipend|bonus|reimbursement|allowance|equity|\brsu\b|\bgrant\b|\b401k\b)",
+    re.IGNORECASE,
+)
+_BASE_PAY_RE = re.compile(
+    r"(?:base\s+salary|salary\s+range|pay\s+range|annual\s+salary|base\s+pay|compensation\s+range|per\s+year|annually|per\s+hour|/hr)",
+    re.IGNORECASE,
+)
+_EXPLICIT_BASE_LABEL_RE = re.compile(
+    r"(?:base\s+salary|salary\s+range|pay\s+range|annual\s+salary|base\s+pay|compensation\s+range)",
+    re.IGNORECASE,
+)
+
+
+def _resolve_currency(token: str, country: str | None) -> str | None:
+    norm = token.strip().upper()
+    if norm == "£":
+        return "GBP"
+    if norm == "€":
+        return "EUR"
+    if norm in ("₹", "INR"):
+        return "INR"
+    if norm in ("USD", "USD$", "US$"):
+        return "USD"
+    if norm in ("CAD", "CA$"):
+        return "CAD"
+    if norm in ("AUD", "A$"):
+        return "AUD"
+    if norm == "$":
+        return "USD" if (country or "").strip().upper() == "US" else None
+    return None
+
+
+def _resolve_period(unit_text: str, low: float) -> str:
+    text = unit_text.strip().lower()
+    if re.search(r"(?:per\s+hours?|/hrs?|/hours?|\bhourly\b)", text):
+        return "hourly"
+    if re.search(r"(?:per\s+days?|/days?|\bdaily\b)", text):
+        return "daily"
+    if re.search(r"(?:per\s+weeks?|/wks?|/weeks?|\bweekly\b)", text):
+        return "weekly"
+    if re.search(r"(?:per\s+months?|/mos?|/months?|\bmonthly\b)", text):
+        return "monthly"
+    if re.search(r"(?:per\s+years?|/yrs?|/years?|\bannually\b|\bannual\b|\ba\s+year\b|\bp\.a\.?)", text):
+        return "annual"
+    return "annual" if low >= 20_000 else "unknown"
+
+
+def _extract_salary_from_text(
+    description: str,
+    country: str | None,
+) -> tuple[float | None, float | None, str, str | None, str | None]:
+    """
+    Conservatively extract an explicit monetary pay range from job description text
+    when structured JSearch salary fields are null.
+    Returns (salary_min, salary_max, salary_period, currency, salary_string).
+    """
+    if not description:
+        return None, None, "unknown", None, None
+
+    for match in _SALARY_RANGE_RE.finditer(description):
+        try:
+            low = float(match.group("n1").replace(",", "")) * (1000.0 if match.group("k1") else 1.0)
+            high = float(match.group("n2").replace(",", "")) * (1000.0 if match.group("k2") else 1.0)
+        except ValueError:
+            continue
+
+        if low <= 0 or high < low or high > low * 3.0:
+            continue
+
+        unit_text = " ".join(
+            part for part in (match.group("u1") or "", match.group("u2") or "") if part.strip()
+        )
+        period = _resolve_period(unit_text, low)
+        if period == "unknown":
+            continue
+
+        start, end = match.span()
+        window = description[max(0, start - 80) : min(len(description), end + 80)]
+        if _NON_SALARY_RE.search(window):
+            if not _BASE_PAY_RE.search(window):
+                continue
+            near = description[max(0, start - 25) : min(len(description), end + 25)]
+            if _NON_SALARY_RE.search(near) and not _EXPLICIT_BASE_LABEL_RE.search(window):
+                continue
+
+        currency = _resolve_currency(match.group("curr1"), country)
+        return low, high, period, currency, match.group(0).strip()
+
+    return None, None, "unknown", None, None
+
 
 def _cache_path(params: dict[str, Any]) -> Path:
     key = json.dumps(params, sort_keys=True, default=str)
@@ -82,7 +186,8 @@ def _coerce_salary(value: Any) -> float | None:
 def _map_posting(job: dict[str, Any]) -> JobPosting:
     """
     Normalize a raw JSearch v2 job dict into a typed JobPosting.
-    Currency is left unset here (v2 omits job_salary_currency; see Decision #12).
+    Currency is left unset for structured JSearch v2 fields (Decision #12); falls back
+    conservatively to description text extraction only when both structured salary bounds are null.
     """
     raw_highlights = job.get("job_highlights")
     highlights: dict[str, list[str]] = {}
@@ -93,6 +198,25 @@ def _map_posting(job: dict[str, Any]) -> JobPosting:
             if isinstance(vals, list)
         }
     is_remote = job.get("job_is_remote")
+    country = job.get("job_country")
+    description = job.get("job_description") or ""
+    salary_min = _coerce_salary(job.get("job_min_salary"))
+    salary_max = _coerce_salary(job.get("job_max_salary"))
+    salary_period = _PERIOD_MAP.get(str(job.get("job_salary_period") or "").upper(), "unknown")
+    salary_string = job.get("job_salary_string") or None
+    currency: str | None = None
+    salary_extracted = False
+
+    if salary_min is None and salary_max is None:
+        ext_min, ext_max, ext_period, ext_curr, ext_str = _extract_salary_from_text(description, country)
+        if ext_min is not None or ext_max is not None:
+            salary_min = ext_min
+            salary_max = ext_max
+            salary_period = ext_period
+            currency = ext_curr
+            salary_string = ext_str
+            salary_extracted = True
+
     return JobPosting(
         id=str(job.get("job_id") or job.get("job_apply_link") or ""),
         title=job.get("job_title") or "",
@@ -101,17 +225,18 @@ def _map_posting(job: dict[str, Any]) -> JobPosting:
         created_at=job.get("job_posted_at_datetime_utc"),
         is_remote=is_remote if isinstance(is_remote, bool) else None,
         employment_types=[str(t) for t in (job.get("job_employment_types") or []) if t],
-        salary_min=_coerce_salary(job.get("job_min_salary")),
-        salary_max=_coerce_salary(job.get("job_max_salary")),
-        salary_period=_PERIOD_MAP.get(str(job.get("job_salary_period") or "").upper(), "unknown"),
-        salary_string=job.get("job_salary_string") or None,
-        currency=None,
-        country=job.get("job_country"),
+        salary_min=salary_min,
+        salary_max=salary_max,
+        salary_period=salary_period,
+        salary_string=salary_string,
+        currency=currency,
+        country=country,
         currency_inferred=False,
+        salary_extracted_from_text=salary_extracted,
         publisher=job.get("job_publisher"),
         highlights=highlights,
         benefits=[str(b) for b in (job.get("job_benefits") or []) if b],
-        description=job.get("job_description") or "",
+        description=description,
         url=job.get("job_apply_link"),
     )
 
@@ -231,8 +356,31 @@ def search_jsearch_jobs(
     if use_cache and path.exists():
         try:
             cached = json.loads(path.read_text())
+            postings = []
+            for item in cached.get("postings", []):
+                if (
+                    isinstance(item, dict)
+                    and item.get("salary_min") is None
+                    and item.get("salary_max") is None
+                    and not item.get("salary_extracted_from_text")
+                ):
+                    ext_min, ext_max, ext_period, ext_curr, ext_str = _extract_salary_from_text(
+                        str(item.get("description") or ""),
+                        item.get("country"),
+                    )
+                    if ext_min is not None or ext_max is not None:
+                        item = {
+                            **item,
+                            "salary_min": ext_min,
+                            "salary_max": ext_max,
+                            "salary_period": ext_period,
+                            "currency": ext_curr,
+                            "salary_string": ext_str,
+                            "salary_extracted_from_text": True,
+                        }
+                postings.append(item)
             return {
-                "postings": cached.get("postings", []),
+                "postings": postings,
                 "next_cursor": cached.get("next_cursor"),
                 "warnings": [],
                 "cached": True,

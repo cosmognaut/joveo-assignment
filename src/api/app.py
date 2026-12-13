@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import threading
 import uuid
 from typing import Any
 
@@ -16,9 +18,21 @@ from agent.markdown import build_brief_json, render_markdown
 from agent.schemas import ComputedStats, MarketBrief, WorkMode
 
 app = FastAPI(title="Talent Market Scout Agent")
+logger = logging.getLogger(__name__)
 _graph = build_graph()
+_LOCKS_GUARD = threading.Lock()
+_THREAD_LOCKS: dict[str, threading.Lock] = {}
 
 SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+
+
+def _thread_lock(thread_id: str) -> threading.Lock:
+    with _LOCKS_GUARD:
+        lock = _THREAD_LOCKS.get(thread_id)
+        if lock is None:
+            lock = threading.Lock()
+            _THREAD_LOCKS[thread_id] = lock
+        return lock
 
 _origins = [o.strip() for o in (os.getenv("CORS_ORIGINS") or "*").split(",") if o.strip()]
 _allow_origins = _origins or ["*"]
@@ -148,27 +162,34 @@ def _resume_cmd(resume: Any) -> Command:
 
 def _drive(inputs, config) -> tuple[dict, list[str]]:
     trace: list[str] = []
-    for chunk in _graph.stream(inputs, config=config):
-        for node in chunk:
-            if node == "__interrupt__":
-                continue
-            trace.append(node)
-    snapshot = _graph.get_state(config)
+    thread_id = str(config.get("configurable", {}).get("thread_id") or "")
+    with _thread_lock(thread_id):
+        for chunk in _graph.stream(inputs, config=config):
+            for node in chunk:
+                if node == "__interrupt__":
+                    continue
+                trace.append(node)
+        snapshot = _graph.get_state(config)
     return (snapshot.values if snapshot is not None else {}), trace
 
 
 def _sse(inputs, thread_id: str):
     cfg = _config(thread_id)
     trace: list[str] = []
-    for chunk in _graph.stream(inputs, config=cfg):
-        for node in chunk:
-            if node == "__interrupt__":
-                continue
-            trace.append(node)
-            yield f"data: {json.dumps({'event': 'node', 'node': node})}\n\n"
-    snapshot = _graph.get_state(cfg)
-    values = snapshot.values if snapshot is not None else {}
-    yield f"data: {json.dumps(_final_payload(thread_id, values, snapshot, trace), default=_json_default)}\n\n"
+    try:
+        with _thread_lock(thread_id):
+            for chunk in _graph.stream(inputs, config=cfg):
+                for node in chunk:
+                    if node == "__interrupt__":
+                        continue
+                    trace.append(node)
+                    yield f"data: {json.dumps({'event': 'node', 'node': node})}\n\n"
+            snapshot = _graph.get_state(cfg)
+            values = snapshot.values if snapshot is not None else {}
+        yield f"data: {json.dumps(_final_payload(thread_id, values, snapshot, trace), default=_json_default)}\n\n"
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("SSE stream failed for thread %s", thread_id)
+        yield f"data: {json.dumps({'thread_id': thread_id, 'status': 'error', 'error': str(exc)})}\n\n"
 
 
 @app.post("/runs")

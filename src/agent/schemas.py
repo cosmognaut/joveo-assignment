@@ -51,6 +51,7 @@ class JobPosting(BaseModel):
     currency: str | None = None
     country: str | None = None
     currency_inferred: bool = False # if currency has been inferred from SearchPlan.local_currency
+    salary_extracted_from_text: bool = False # true when salary range was conservatively extracted from description text
     publisher: str | None = None
     highlights: dict[str, list[str]] = Field(default_factory=dict)
     benefits: list[str] = Field(default_factory=list)

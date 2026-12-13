@@ -200,6 +200,10 @@ def compute_market_stats(
         # check outlier sanity bounds from JSearch postings in USD before converting to target_currency.
         if usd < 1000 or usd > 2_000_000:
             continue
+        if posting.salary_extracted_from_text:
+            assumptions.append(
+                "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null"
+            )
         salary_values.append(usd * target_rate)
 
     outliers_dropped = disclosed - len(salary_values)
