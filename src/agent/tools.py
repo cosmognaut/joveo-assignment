@@ -209,14 +209,14 @@ def search_jsearch_jobs(
     country: str = "us",
     date_posted: str = "month",
     cursor: str | None = None,
-    num_pages: int = 3,
+    num_pages: int | None = 3,
     work_from_home: bool | None = None,
 ) -> dict:
     """
     Search JSearch v2 for job postings and return structured postings.
     """
     provider = (os.getenv("JSEARCH_PROVIDER") or "openwebninja").strip().lower()
-    num_pages = max(1, min(int(num_pages), _max_pages()))
+    num_pages = max(1, min(int(num_pages or 3), _max_pages()))
     params = {
         "provider": provider,
         "query": query.strip(),

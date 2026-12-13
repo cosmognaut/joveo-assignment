@@ -192,6 +192,8 @@ def compute_market_stats(
         usd = _annual_usd(posting, rates, assumptions)
         if usd is None:
             continue
+        if (posting.currency or "").upper() != target:
+            assumptions.append(f"Converted non-{target} salaries to {target} using live FX rates")
         disclosed += 1
         if posting.currency_inferred:
             inferred_any = True
