@@ -1,7 +1,7 @@
 # Decision Log
 
 > **Note:** Every architectural decision documented here is my own. [@nooroid](https://github.com/nooroid) automatically appended entries to this log during development as decisions were made.
-> 
+
 ## 1. `user_id` is a store namespace, not authentication
 
 - `user_id` scopes remembered currency preferences inside `InMemoryStore` so one user's preference cannot leak into another user's run.
@@ -61,7 +61,7 @@
 ## 12. LLM-inferred `SearchPlan.local_currency` over a hardcoded `_COUNTRY_CURRENCY` map
 
 - Rather than maintaining a static `_COUNTRY_CURRENCY` map, `SearchPlan.local_currency` supplies the ISO-4217 currency code for `country_code` (validated against live `fx_rates` in `stats.py`), covering all 166 countries without manual upkeep.
-- Because JSearch `/search-v2` omits `job_salary_currency`, `aggregate_and_brief` infers `local_currency` for postings with salary numbers whose `country` matches `country_code`, logging `currency_inferred=True` in `assumptions`.
+- Because JSearch `/search-v2` omits `job_salary_currency`, `aggregate_and_brief` infers `local_currency` for postings with salary numbers whose `country` matches `country_code` or is omitted (`None`/empty, such as `"Anywhere"` remote listings), logging `currency_inferred=True` in `assumptions`.
 
 ## 13. JSearch `/search-v2` with `fields=` projection, `top_benefits`, and `employment_types` over `/search`
 
