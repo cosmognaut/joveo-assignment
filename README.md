@@ -35,35 +35,44 @@ vedette runs as an explicit LangGraph state machine that separates LLM judgment 
 
 ```mermaid
 flowchart TD
-    Start(["Role brief input"]) --> Intake["01 · Intake -triage role & location ambiguity"]
+    Start(["Role brief input"]) --> Intake["Intake: triage role, location and work mode"]
 
-    Intake -->|"ambiguous scope"| Clarify(["HITL interrupt: clarify scope"])
-    Clarify --> Plan["02 · Plan Search -title variants, country & currency"]
-    Intake -->|"clear scope"| Plan
+    Intake --> Scope{"Ambiguous scope?"}
+    Scope -->|Yes| Clarify(["HITL interrupt: clarify scope"])
+    Scope -->|No| ClearScope["Scope verified (no HITL needed)"]
+    Clarify --> Plan["Plan Search: title variants, country and currency"]
+    ClearScope --> Plan
 
-    Plan -->|"plan review enabled"| Approve(["HITL interrupt: review & edit plan"])
-    Approve --> Fetch["03 · Fetch Postings — JSearch v2 or demo cache"]
-    Plan -->|"auto-proceed"| Fetch
+    Plan --> Review{"Review search plan?"}
+    Review -->|Yes| Approve(["HITL interrupt: edit and approve plan"])
+    Review -->|No| AutoProceed["Auto-proceed with generated plan"]
+    Approve --> Fetch["Fetch Postings: JSearch v2 or demo cache"]
+    AutoProceed --> Fetch
 
-    Fetch -->|"< 15 postings & retries < 2"| Broaden["03b · Broaden Search -relax query/date (max 2x)"]
+    Fetch --> Volume{"Raw postings under 15 and retries under 2?"}
+    Volume -->|Yes| Broaden["Broaden Search: relax query, location or date (max 2x)"]
     Broaden --> Fetch
 
-    Fetch -->|"0 postings after retries"| Brief["05 · Aggregate & Brief -Python stats, FX & grounded brief"]
-    Fetch -->|"Send() chunks of 10"| Analyze["04 · Analyze Batch -parallel relevance & skill extraction"]
-    Analyze --> Brief
+    Volume -->|No| HasPosts{"Any postings found?"}
+    HasPosts -->|Yes| Analyze["Analyze Batch: parallel relevance and skill extraction (Send chunks of 10)"]
+    HasPosts -->|No| SkipAnalysis["Skip batch analysis (0 postings)"]
+    Analyze --> Brief["Aggregate and Brief: Python stats, FX and grounded brief"]
+    SkipAnalysis --> Brief
 
     Brief --> Done(["Client-ready brief (UI / Markdown / JSON)"])
 
     classDef hitl fill:#fef3c7,stroke:#d97706,color:#111827
     classDef step fill:#eff6ff,stroke:#2563eb,color:#111827
+    classDef decision fill:#ffffff,stroke:#64748b,color:#111827
     classDef terminal fill:#f3f4f6,stroke:#4b5563,color:#111827
 
     class Clarify,Approve hitl
-    class Intake,Plan,Fetch,Broaden,Analyze,Brief step
+    class Intake,ClearScope,Plan,AutoProceed,Fetch,Broaden,Analyze,SkipAnalysis,Brief step
+    class Scope,Review,Volume,HasPosts decision
     class Start,Done terminal
 ```
 
-Every run flows through five stage groups (`01`–`05`) surfaced in the UI pipeline rail: amber nodes pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2×`, and all quantitative compensation, FX, recency, and confidence calculations happen deterministically in Python before final synthesis.
+Every run moves through five pipeline stages surfaced in the UI rail: amber nodes pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2x`, and all compensation, FX, recency, and confidence calculations run deterministically in Python before final synthesis.
 
 ## Quick start
 **Requirements:** Python **3.13+**, Node.js **18+** (for the web UI), and `uv`.
@@ -95,7 +104,7 @@ npm run dev               # connects to http://localhost:8000 by default (overri
 
 ## Built with
 
-The core workflow (inside [`src/agent/`](./src/agent/)) was built using **LangGraph** (`StateGraph`, `Send()` fan-out, and `interrupt()` HITL checkpoints backed by `InMemorySaver` and `InMemoryStore`), with structured outputs and contracts enforced in **Pydantic v2** ([`schemas.py`](./src/agent/schemas.py)) and all quantitative compensation, recency, and FX math kept deterministic in Python ([`stats.py`](./src/agent/stats.py)). For inference, vedette works against any OpenAI-compatible endpoint via `langchain-openai`—in production on [vedette.ishu.foo](https://vedette.ishu.foo/) we run `claude-haiku-5-5` (low reasoning effort), while job data is fetched from **JSearch v2** (OpenWebNinja / RapidAPI) with live exchange rates from `open.er-api.com`. More info in [Architecture](#architecture).
+The core workflow (inside [`src/agent/`](./src/agent/)) was built using **LangGraph** (`StateGraph`, `Send()` fan-out, and `interrupt()` HITL checkpoints backed by `InMemorySaver` and `InMemoryStore`), with structured outputs and contracts enforced in **Pydantic v2** ([`schemas.py`](./src/agent/schemas.py)) and all quantitative compensation, recency, and FX math kept deterministic in Python ([`stats.py`](./src/agent/stats.py)). For inference, vedette works against any OpenAI-compatible endpoint via `langchain-openai`. In production on [vedette.ishu.foo](https://vedette.ishu.foo/) we run `claude-haiku-5-5` (low reasoning effort), while job data is fetched from **JSearch v2** (OpenWebNinja / RapidAPI) with live exchange rates from `open.er-api.com`. More info in [Architecture](#architecture).
 
 The backend server ([`src/api/app.py`](./src/api/app.py)) uses **FastAPI** and **Uvicorn** to expose synchronous endpoints, checkpoint inspection (`GET /runs/{id}`), and Server-Sent Events (`/runs/stream`, `/runs/{id}/resume/stream`) with no external database required. The web console ([`web/`](./web/)) was built using **React 19** + **TypeScript** + **Tailwind CSS v4** with **Vite** as the bundler/build tool, served behind **Nginx** in production.
 
@@ -138,7 +147,7 @@ End-to-end sample artifacts generated by the agent are checked in under [`sample
 
 | Scenario | Input | HITL transcript | Rendered brief | Machine JSON |
 | --- | --- | --- | --- | --- |
-| **1. Clear brief** (`Senior Backend Engineer`, `New York, NY`) | [`input.json`](./samples/01_clear_senior_backend_nyc/input.json) | — *(skipped `clarify`)* | [`brief.md`](./samples/01_clear_senior_backend_nyc/brief.md) | [`brief.json`](./samples/01_clear_senior_backend_nyc/brief.json) |
+| **1. Clear brief** (`Senior Backend Engineer`, `New York, NY`) | [`input.json`](./samples/01_clear_senior_backend_nyc/input.json) | None *(skipped `clarify`)* | [`brief.md`](./samples/01_clear_senior_backend_nyc/brief.md) | [`brief.json`](./samples/01_clear_senior_backend_nyc/brief.json) |
 | **2. Ambiguous brief** (`Engineer`, `Texas`, `unspecified` work mode) | [`input.json`](./samples/02_ambiguous_engineer_texas/input.json) | [`clarification.json`](./samples/02_ambiguous_engineer_texas/clarification.json) | [`brief.md`](./samples/02_ambiguous_engineer_texas/brief.md) | [`brief.json`](./samples/02_ambiguous_engineer_texas/brief.json) |
 
 - **Clear run ([`01_clear_senior_backend_nyc`](./samples/01_clear_senior_backend_nyc/)):** Routes directly past `clarify`, evaluates 44 deduplicated postings (36 relevant, High volume confidence), extracts salary ranges from job descriptions where structured fields are null, and computes a `$208,750 USD` median (`$192,407–$233,125` IQR, Medium pay confidence).
