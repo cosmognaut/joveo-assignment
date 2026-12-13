@@ -14,6 +14,7 @@ class AgentState(TypedDict, total=False):
     work_mode: WorkMode # check DECISION_LOG, "unspecified" triggers clarify while "any" is an explicit choice
     preferred_currency: str | None
     require_plan_approval: bool
+    demo_cache_key: str | None # zero-credit cached demo postings key, see ./graph.py fetch_postings
     is_ambiguous: bool # see enhancemennts/issues
     clarifying_questions: list[str]
     clarifying_answers: list[Clarification]

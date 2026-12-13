@@ -38,6 +38,7 @@ class RunRequest(BaseModel):
     work_mode: WorkMode = "unspecified"
     preferred_currency: str | None = None
     require_plan_approval: bool = False
+    demo_cache_key: str | None = None
     user_id: str = "default"
 
     @field_validator("seniority", mode="before")
@@ -137,7 +138,7 @@ def _final_payload(thread_id: str, values: dict, snapshot, trace: list[str]) -> 
 
 
 def _config(thread_id: str) -> dict:
-    return {"configurable": {"thread_id": thread_id}, "max_concurrency": 5}
+    return {"configurable": {"thread_id": thread_id}, "max_concurrency": 2}
 
 
 def _resume_cmd(resume: Any) -> Command:

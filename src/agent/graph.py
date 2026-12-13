@@ -1,9 +1,12 @@
-import os
-import re
 import json
 import logging
+import os
+import random
+import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched, zip_longest
+from pathlib import Path
 from typing import Any, get_args
 
 from dotenv import load_dotenv
@@ -42,6 +45,8 @@ logger = logging.getLogger(__name__)
 
 _VALID_WORK_MODES = frozenset(get_args(WorkMode.__value__))
 _JSEARCH_ARG_KEYS = frozenset(search_jsearch_jobs.args)
+_DEMO_CACHE_DIR = Path(__file__).resolve().parent / "demo_cache"
+_DEMO_CACHE_KEY_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 BASE_URL = os.getenv("LLM_BASE_URL")
 MODEL = os.getenv("LLM_MODEL")
@@ -64,6 +69,8 @@ def get_llm(model: str | None = None) -> ChatOpenAI:
         temperature=0,
         base_url=base_url,
         reasoning_effort=reasoning_effort,
+        timeout=45.0,
+        max_retries=0,
     )
 
 
@@ -95,37 +102,99 @@ def _invoke_json(schema, llm, messages: list[dict]):
     return schema.model_validate_json(_parse_json_text(reply.text))
 
 
-def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retries: int = 2) -> T:
+def _is_rate_limit(exc: Exception) -> bool:
+    if getattr(exc, "status_code", None) == 429:
+        return True
+    msg = str(exc).lower()
+    return "429" in msg or "too many requests" in msg or "rate limit" in msg
+
+
+def _is_timeout(exc: Exception) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
+    msg = str(exc).lower()
+    return "timed out" in msg or "timeout" in msg
+
+
+def invoke_structured[T: BaseModel](schema: type[T], messages: list[dict], retries: int = 3) -> T:
     """
     Call the primary (and optional fallback) model and return a validated instance of schema.
-    Tries native structured output first, falling back to plain JSON extraction when a provider raises or returns None.
-    Also yes, this is compatible with any generic schema, and returns an object of the same type as the input schema.
+    Prefers direct JSON schema extraction on ChatOpenAI endpoints (significantly faster than tool-calling
+    on OpenAI-compatible inference gateways) and backs off with jitter on HTTP 429 without hammering
+    slow fallback calls in the same attempt.
     """
-    primary = MODEL 
-    fallback = FALLBACK_MODEL or MODEL 
+    primary = MODEL
+    fallback = FALLBACK_MODEL or MODEL
+    models = list(dict.fromkeys([primary, fallback]))
     last_error: Exception | None = None
 
-    for model in dict.fromkeys([primary, fallback]):
+    for model_idx, model in enumerate(models):
         llm = get_llm(model)
-        for attempt in range(retries):
-            try:
-                if (result := llm.with_structured_output(schema).invoke(messages)) is not None:
-                    # assign and check result response being None at the same time
-                    return result
-                last_error = ValueError("returned None")
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
-            logger.warning(
-                "structured output fallback for %s (%s, attempt %d): %s",
-                schema.__name__,
-                model,
-                attempt + 1,
-                last_error,
+        prefer_json = isinstance(llm, ChatOpenAI)
+        attempt = 0
+        rate_limit_hits = 0
+        max_rate_limits = 4
+        while attempt < retries:
+            steps = (
+                (
+                    ("json", lambda: _invoke_json(schema, llm, messages)),
+                    ("structured", lambda: llm.with_structured_output(schema).invoke(messages)),
+                )
+                if prefer_json
+                else (
+                    ("structured", lambda: llm.with_structured_output(schema).invoke(messages)),
+                    ("json", lambda: _invoke_json(schema, llm, messages)),
+                )
             )
-            try:
-                return _invoke_json(schema, llm, messages)
-            except Exception as exc:  # noqa: BLE001
-                last_error = exc
+            hit_rate_limit = False
+            for mode, fn in steps:
+                try:
+                    if (result := fn()) is not None:
+                        return result
+                    last_error = ValueError("returned None")
+                except Exception as exc:  # noqa: BLE001
+                    last_error = exc
+                    if _is_rate_limit(exc):
+                        rate_limit_hits += 1
+                        has_more = (rate_limit_hits <= max_rate_limits) or (model_idx + 1 < len(models))
+                        if has_more and rate_limit_hits <= max_rate_limits:
+                            delay = min(2.0 * rate_limit_hits, 8.0) + random.uniform(0.25, 1.25)
+                            logger.warning(
+                                "rate limited on %s (%s, %s, rl %d/%d); backing off %.2fs",
+                                schema.__name__,
+                                model,
+                                mode,
+                                rate_limit_hits,
+                                max_rate_limits,
+                                delay,
+                            )
+                            time.sleep(delay)
+                            hit_rate_limit = True
+                        elif model_idx + 1 < len(models):
+                            attempt = retries  # exhaust this model and try fallback
+                        else:
+                            attempt = retries
+                        break
+                    if _is_timeout(exc):
+                        logger.warning(
+                            "timed out on %s (%s, %s, attempt %d): %s",
+                            schema.__name__,
+                            model,
+                            mode,
+                            attempt + 1,
+                            exc,
+                        )
+                        break
+                logger.warning(
+                    "structured output %s fallback for %s (%s, attempt %d): %s",
+                    mode,
+                    schema.__name__,
+                    model,
+                    attempt + 1,
+                    last_error,
+                )
+            if not hit_rate_limit:
+                attempt += 1
 
     raise RuntimeError(f"structured output failed for {schema.__name__}: {last_error}")
 
@@ -394,10 +463,41 @@ def _execute_tool_calls(state: AgentState) -> tuple[list[dict], list[str], list[
     return postings, warnings, notes, queries
 
 
+def _load_demo_cache(raw_key: Any) -> tuple[list[JobPosting], str] | None:
+    """
+    Resolve, validate, and load a demo cache file inside _DEMO_CACHE_DIR, returning postings and the safe key or None.
+    """
+    if not raw_key:
+        return None
+    key = str(raw_key)
+    if _DEMO_CACHE_KEY_RE.fullmatch(key) is None:
+        logger.warning("Ignoring invalid demo_cache_key: %r", key)
+        return None
+    base = _DEMO_CACHE_DIR.resolve()
+    candidate = (_DEMO_CACHE_DIR / f"{key}.json").resolve()
+    if not candidate.is_relative_to(base) or not candidate.is_file():
+        logger.warning("Ignoring demo_cache_key outside cache or missing: %r", key)
+        return None
+    try:
+        payload = json.loads(candidate.read_text(encoding="utf-8"))
+        raw_postings = payload["postings"] if isinstance(payload, dict) else payload
+        postings = [JobPosting.model_validate(p) for p in raw_postings]
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Failed to load demo cache %r: %s", key, exc)
+        return None
+    return postings, key
+
+
 def fetch_postings(state: AgentState) -> dict:
     """
-    Fetch job postings via planned JSearch calls and validate them into JobPosting models for state deduplication.
+    Load zero-credit demo cache postings when a valid key is set, otherwise fetch via planned JSearch calls.
     """
+    if loaded := _load_demo_cache(state.get("demo_cache_key")):
+        postings, key = loaded
+        return {
+            "postings": postings,
+            "run_notes": [f"Demo cache '{key}': loaded {len(postings)} cached postings (0 JSearch credits spent)"],
+        }
     raw_postings, warnings, notes, queries = _execute_tool_calls(state)
     updates: dict[str, Any] = {
         "postings": [p if isinstance(p, JobPosting) else JobPosting.model_validate(p) for p in raw_postings]
@@ -461,15 +561,18 @@ def broaden_search(state: AgentState) -> dict:
 def analyze_batch(batch_state: dict) -> dict:
     """
     Score relevance and extract canonicalized skills for a single chunk of postings in parallel.
+    Aliases long opaque posting IDs to compact 1..N keys during inference to cut output tokens and prevent truncation.
     """
     raw_batch = batch_state.get("batch", [])
     batch = [p if isinstance(p, JobPosting) else JobPosting.model_validate(p) for p in raw_batch]
+    alias_to_id = {str(i + 1): p.id for i, p in enumerate(batch)}
+    aliased_batch = [p.model_copy(update={"id": str(i + 1)}) for i, p in enumerate(batch)]
     result = invoke_structured(
         BatchAnalysisResult,
         analyze_messages(
             batch_state.get("role", ""),
             batch_state.get("location", ""),
-            batch,
+            aliased_batch,
             batch_state.get("work_mode", "unspecified"),
             batch_state.get("seniority", ""),
         ),
@@ -477,7 +580,10 @@ def analyze_batch(batch_state: dict) -> dict:
     return {
         "batch_results": [
             item.model_copy(
-                update={"skills": canonicalize_skills(item.skills) if item.relevant else []}
+                update={
+                    "id": alias_to_id.get(item.id, item.id),
+                    "skills": canonicalize_skills(item.skills) if item.relevant else [],
+                }
             )
             for item in result.items
         ]
