@@ -629,6 +629,8 @@ def test_get_llm_config_and_thinking_level(monkeypatch):
     monkeypatch.setattr(graph_mod, "THINKING_LEVEL", None)
     graph_mod.get_llm()
     assert captured["reasoning_effort"] is None
+    assert captured["timeout"] == 45.0
+    assert captured["max_retries"] == 0
 
 
 def test_invoke_structured_json_fallback_and_model_fallback(monkeypatch):
@@ -680,6 +682,40 @@ def test_invoke_structured_json_fallback_and_model_fallback(monkeypatch):
     assert "fallback" in calls
 
 
+def test_invoke_structured_prefers_json_for_chat_openai_and_backs_off_429(monkeypatch):
+    class FakeChatOpenAI(graph_mod.ChatOpenAI):
+        pass
+
+    events = []
+    sleeps = []
+    fake_llm = FakeChatOpenAI(model="primary", api_key="k")
+
+    def fake_invoke_json(schema, llm, messages):
+        events.append("json")
+        if len(events) == 1:
+            err = RuntimeError("Error code: 429 - Too Many Requests")
+            err.status_code = 429
+            raise err
+        return SearchPlan(title_variants=["Fast JSON"], country_code="us")
+
+    def boom_structured(self, schema):
+        events.append("structured")
+        raise AssertionError("with_structured_output should not be called on 429 or when JSON succeeds")
+
+    monkeypatch.setattr(graph_mod, "MODEL", "primary")
+    monkeypatch.setattr(graph_mod, "FALLBACK_MODEL", "primary")
+    monkeypatch.setattr(graph_mod, "get_llm", lambda model=None: fake_llm)
+    monkeypatch.setattr(graph_mod, "_invoke_json", fake_invoke_json)
+    monkeypatch.setattr(FakeChatOpenAI, "with_structured_output", boom_structured)
+    monkeypatch.setattr(graph_mod.time, "sleep", lambda s: sleeps.append(s))
+
+    res = graph_mod.invoke_structured(SearchPlan, [{"role": "user", "content": "hi"}])
+    assert res.title_variants == ["Fast JSON"]
+    assert events == ["json", "json"]
+    assert len(sleeps) == 1
+    assert 2.25 <= sleeps[0] <= 3.25
+
+
 def _fake_invoke(monkeypatch, *, ambiguous=False, questions=None, work_mode="unspecified", batch_skills=None):
     def fake(schema, messages, retries=2):
         if schema is IntakeAssessment:
@@ -700,7 +736,7 @@ def _fake_invoke(monkeypatch, *, ambiguous=False, questions=None, work_mode="uns
                 resolved_work_mode=work_mode,
             )
         if schema is BatchAnalysisResult:
-            ids = re.findall(r"'id': '([^']+)'", str(messages))
+            ids = re.findall(r"\\?['\"]id\\?['\"]:\s*\\?['\"]([^'\"\\]+)", str(messages))
             skills = batch_skills or ["Python", "power bi", "Power BI"]
             return BatchAnalysisResult(items=[PostingAnalysis(id=i, relevant=True, skills=list(skills)) for i in ids])
         if schema is MarketBrief:
@@ -1074,3 +1110,96 @@ def test_cli_run_exports_json_and_markdown(monkeypatch, tmp_path):
     assert exported["brief"]["recommendations"]["suggested_job_title"] == "Senior Python Engineer"
     assert exported["stats"]["relevant_count"] == 16
     assert md_file.read_text().startswith("# Talent Market Brief")
+
+
+# --------------------------------------------------------------------------- #
+# demo_cache (zero-credit cached demos)
+# --------------------------------------------------------------------------- #
+def _forbid_fetch(monkeypatch):
+    def boom(params):
+        raise AssertionError("JSearch _fetch must not be called for a demo cache run")
+
+    monkeypatch.setattr(tools_mod, "_fetch", boom)
+
+
+def test_demo_cache_data_analyst_bangalore_end_to_end(monkeypatch):
+    _fake_invoke(monkeypatch, ambiguous=False)
+    _forbid_fetch(monkeypatch)
+    g = graph_mod.build_graph()
+    result = g.invoke(
+        {"user_id": "demo", "role": "Data Analyst", "location": "Bengaluru", "demo_cache_key": "data_analyst_bangalore"},
+        config={"configurable": {"thread_id": "t-demo-da"}},
+    )
+    # 25 cached postings load; state dedupe drops one duplicate title/company/location tuple.
+    assert len(result["postings"]) == 24
+    assert len(result["batch_results"]) == 24
+    assert result["computed_stats"].total_fetched == 24
+    assert result["market_brief"] is not None
+    assert "Demo cache 'data_analyst_bangalore': loaded 25 cached postings (0 JSearch credits spent)" in result["run_notes"]
+    assert not any("Query '" in n for n in result["run_notes"])
+
+
+def test_demo_cache_engineer_texas_via_hitl_clarify_and_api(monkeypatch):
+    from api import app as api_mod
+
+    _fake_invoke(monkeypatch, ambiguous=True, questions=["Which city?"])
+    _forbid_fetch(monkeypatch)
+
+    g = graph_mod.build_graph()
+    cfg = {"configurable": {"thread_id": "t-demo-tx"}}
+    paused = g.invoke(
+        {"user_id": "demo", "role": "Senior Backend Engineer", "location": "", "demo_cache_key": "engineer_texas"},
+        config=cfg,
+    )
+    assert paused["__interrupt__"][0].value["type"] == "clarification"
+    assert not paused.get("postings")
+    resumed = g.invoke(Command(resume={"answers": ["Austin, TX"], "location": "Austin, TX"}), config=cfg)
+    assert len(resumed["postings"]) == 29
+    assert len(resumed["batch_results"]) == 29
+    assert "Demo cache 'engineer_texas': loaded 29 cached postings (0 JSearch credits spent)" in resumed["run_notes"]
+
+    # FastAPI path loads the cache without spending credits too
+    _fake_invoke(monkeypatch, ambiguous=False)
+    api_mod._graph = graph_mod.build_graph()
+    client = TestClient(api_mod.app)
+    body = client.post(
+        "/runs",
+        json={"role": "Senior Backend Engineer", "location": "Austin, TX", "demo_cache_key": "engineer_texas"},
+    ).json()
+    assert body["status"] == "completed"
+    assert body["brief_json"] is not None
+    assert body["brief_markdown"].startswith("# Talent Market Brief")
+    got = client.get(f"/runs/{body['thread_id']}").json()
+    assert len(got["postings"]) == 29
+    assert any("engineer_texas" in n for n in got["run_notes"])
+
+
+def test_demo_cache_path_traversal_and_missing_fall_back(monkeypatch):
+    _fake_invoke(monkeypatch, ambiguous=False)
+    _fake_llm_for_tools(monkeypatch)
+    calls = {"n": 0}
+
+    def fake_fetch(params):
+        calls["n"] += 1
+        return _many_raw_postings(16), None, []
+
+    monkeypatch.setattr(tools_mod, "_fetch", fake_fetch)
+    g = graph_mod.build_graph()
+
+    for bad_key in ("../secrets", "../../etc/passwd", "data_analyst_bangalore/../../x", "does_not_exist"):
+        calls["n"] = 0
+        result = g.invoke(
+            {"user_id": "u", "role": "Python", "location": "Remote", "demo_cache_key": bad_key},
+            config={"configurable": {"thread_id": f"t-trav-{bad_key or 'empty'}"}},
+        )
+        assert calls["n"] == 1, f"expected JSearch fallback for {bad_key!r}"
+        assert len(result["postings"]) == 16
+        assert not any("Demo cache" in n for n in result["run_notes"])
+
+    # No key at all behaves exactly like the original flow
+    calls["n"] = 0
+    g.invoke(
+        {"user_id": "u", "role": "Python", "location": "Remote"},
+        config={"configurable": {"thread_id": "t-no-key"}},
+    )
+    assert calls["n"] == 1
