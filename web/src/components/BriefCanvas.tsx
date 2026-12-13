@@ -122,6 +122,18 @@ export function BriefCanvas({
     rec.days_0_7 + rec.days_8_14 + rec.days_15_30 + rec.older_than_30d + rec.unknown,
     1,
   );
+  const matchPct =
+    stats.total_fetched > 0
+      ? Math.min(100, Math.max(0, Math.round((stats.relevant_count / stats.total_fetched) * 100)))
+      : 0;
+  const fresh7dPct =
+    stats.relevant_count > 0 ? Math.round((rec.days_0_7 / stats.relevant_count) * 100) : 0;
+  const volToneClass =
+    stats.volume_confidence === "High"
+      ? { text: "text-[#4ADE80]", dot: "bg-[#12D14B]" }
+      : stats.volume_confidence === "Medium"
+        ? { text: "text-[#F3F76F]", dot: "bg-[#F3F76F]" }
+        : { text: "text-[#FDA4AF]", dot: "bg-[#FB7185]" };
   const recSegments = [
     { label: "0-7d", count: rec.days_0_7, color: "#2563FF" },
     { label: "8-14d", count: rec.days_8_14, color: "#72C2FF" },
@@ -220,51 +232,74 @@ export function BriefCanvas({
           <CompTrack stats={stats} />
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl bg-[#121936] p-5">
-          <div>
-            <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
-              Market Demand
-            </span>
-            <div className="mt-2 flex items-baseline gap-2">
-              <span className="font-mono-num text-3xl font-medium tracking-tight text-white">
-                {stats.relevant_count}
+        <div className="flex flex-col justify-between space-y-4 rounded-2xl bg-[#121936] p-5">
+          <div className="space-y-3">
+            <div>
+              <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
+                Market Demand
               </span>
-              <span className="font-mono-num text-xs text-slate-300">
-                / {stats.total_fetched} fetched
-              </span>
+              <div className="mt-2 flex items-baseline gap-2">
+                <span className="font-mono-num text-3xl font-medium tracking-tight text-white">
+                  {stats.relevant_count}
+                </span>
+                <span className="text-sm text-slate-300">relevant</span>
+              </div>
+              <p className="mt-1 font-mono-num text-xs text-slate-300">
+                of {stats.total_fetched} fetched · {matchPct}% match
+              </p>
             </div>
-            <p className="mt-1 text-xs text-slate-200">
-              Relevant listings matching target scope
-            </p>
+
+            <div
+              className="flex h-2.5 w-full overflow-hidden rounded-md bg-[#1A244A]"
+              title={`${matchPct}% match (${stats.relevant_count} of ${stats.total_fetched} fetched)`}
+            >
+              <div
+                className="animate-pave-bar h-full rounded-md bg-[#2563FF]"
+                style={{ width: `${matchPct}%` }}
+              />
+            </div>
           </div>
-          <div className="mt-4">
-            <StatusPill tone={confidenceTone(stats.volume_confidence)} dot microTag>
-              {stats.volume_confidence} volume confidence
-            </StatusPill>
-          </div>
+
+          <span
+            className={`inline-flex w-fit whitespace-nowrap items-center gap-1.5 rounded-md bg-[#1A244A] px-2.5 py-1 text-xs font-medium ${volToneClass.text}`}
+          >
+            <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${volToneClass.dot}`} />
+            {stats.volume_confidence} confidence
+          </span>
         </div>
 
-        <div className="flex flex-col justify-between rounded-2xl bg-[#121936] p-5">
+        <div className="flex flex-col space-y-4 rounded-2xl bg-[#121936] p-5">
           <div>
             <span className="text-[11px] font-medium uppercase tracking-wider text-slate-300">
               Posting Recency
             </span>
-            <div className="mt-3 flex h-3 w-full overflow-hidden rounded-md bg-[#1A244A]">
-              {recSegments.map((seg) =>
-                seg.count > 0 ? (
-                  <div
-                    key={seg.label}
-                    style={{
-                      width: `${(seg.count / recTotal) * 100}%`,
-                      backgroundColor: seg.color,
-                    }}
-                    title={`${seg.label}: ${seg.count}`}
-                  />
-                ) : null,
-              )}
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-3xl font-medium font-mono tabular-nums tracking-tight text-white">
+                {fresh7dPct}%
+              </span>
+              <span className="text-sm text-slate-300">in last 7d</span>
             </div>
+            <p className="mt-1 font-mono-num text-xs text-slate-300">
+              {rec.days_0_7} of {stats.relevant_count} relevant listings
+            </p>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+
+          <div className="flex h-2.5 w-full overflow-hidden rounded-md bg-[#1A244A]">
+            {recSegments.map((seg) =>
+              seg.count > 0 ? (
+                <div
+                  key={seg.label}
+                  style={{
+                    width: `${(seg.count / recTotal) * 100}%`,
+                    backgroundColor: seg.color,
+                  }}
+                  title={`${seg.label}: ${seg.count}`}
+                />
+              ) : null,
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
             {recSegments.map((seg) => (
               <div key={seg.label} className="flex items-center justify-between gap-1">
                 <span className="inline-flex items-center gap-1.5 text-slate-200">

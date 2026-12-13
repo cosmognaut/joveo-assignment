@@ -1,21 +1,5 @@
 import type { ReactNode } from "react";
 
-export function VedetteMark({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <circle cx="6" cy="6" r="2.6" fill="#2563FF" />
-      <circle cx="14" cy="6" r="2.6" fill="#2563FF" />
-      <circle cx="6" cy="14" r="2.6" fill="#2563FF" />
-      <circle cx="14" cy="14" r="2.6" fill="#1338D6" />
-    </svg>
-  );
-}
-
 export function Wordmark({
   onClick,
   inverted = false,
@@ -24,15 +8,12 @@ export function Wordmark({
   inverted?: boolean;
 }) {
   const inner = (
-    <span className="inline-flex items-center gap-2">
-      <VedetteMark className="h-5 w-5" />
-      <span
-        className={`text-[20px] font-semibold tracking-tight transition-colors duration-300 ${
-          inverted ? "text-white" : "text-[#0A0E1F]"
-        }`}
-      >
-        vedette
-      </span>
+    <span
+      className={`text-[21px] font-semibold tracking-tight transition-colors duration-300 ${
+        inverted ? "text-white" : "text-[#0A0E1F]"
+      }`}
+    >
+      vedette
     </span>
   );
 

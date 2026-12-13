@@ -68,6 +68,7 @@ export function WorkbenchPage({
   const runStartRef = useRef<number | null>(null);
   const lastRequestRef = useRef<RunRequest | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const resumeInFlightRef = useRef(false);
   const roleInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -101,6 +102,7 @@ export function WorkbenchPage({
 
   const executeRun = useCallback(
     async (req: RunRequest, externalCtrl?: AbortController) => {
+      resumeInFlightRef.current = false;
       abortRef.current?.abort();
       const ctrl = externalCtrl ?? new AbortController();
       abortRef.current = ctrl;
@@ -165,7 +167,8 @@ export function WorkbenchPage({
 
   const executeResume = useCallback(
     async (resumePayload: unknown) => {
-      if (!threadId) return;
+      if (!threadId || resumeInFlightRef.current) return;
+      resumeInFlightRef.current = true;
       abortRef.current?.abort();
       const ctrl = new AbortController();
       abortRef.current = ctrl;
@@ -176,45 +179,49 @@ export function WorkbenchPage({
       const baseElapsed = elapsedMs;
       runStartRef.current = performance.now() - baseElapsed;
 
-      await resumeRunStream(
-        threadId,
-        resumePayload,
-        {
-          onNode: (node) => {
-            setTrace((prev) => [...prev, node]);
+      try {
+        await resumeRunStream(
+          threadId,
+          resumePayload,
+          {
+            onNode: (node) => {
+              setTrace((prev) => [...prev, node]);
+            },
+            onInterrupted: (payload) => {
+              if (runStartRef.current != null) {
+                setElapsedMs(performance.now() - runStartRef.current);
+              }
+              setThreadId(payload.thread_id);
+              syncRunQueryParam(payload.thread_id);
+              setTrace((prev) => [...prev, ...payload.trace]);
+              setInterrupt(payload.interrupt);
+              setPhase("interrupted");
+            },
+            onCompleted: (payload) => {
+              if (runStartRef.current != null) {
+                setElapsedMs(performance.now() - runStartRef.current);
+              }
+              setThreadId(payload.thread_id);
+              syncRunQueryParam(payload.thread_id);
+              setTrace((prev) => [...prev, ...payload.trace]);
+              setInterrupt(null);
+              setBriefJson(payload.brief_json);
+              setBriefMarkdown(payload.brief_markdown);
+              setComputedStats(payload.computed_stats);
+              setRunNotes(payload.brief_json?.run_notes || []);
+              setPhase("completed");
+              void hydrateCompletedRun(payload.thread_id);
+            },
+            onError: (msg) => {
+              setErrorMessage(msg);
+              setPhase("error");
+            },
           },
-          onInterrupted: (payload) => {
-            if (runStartRef.current != null) {
-              setElapsedMs(performance.now() - runStartRef.current);
-            }
-            setThreadId(payload.thread_id);
-            syncRunQueryParam(payload.thread_id);
-            setTrace((prev) => [...prev, ...payload.trace]);
-            setInterrupt(payload.interrupt);
-            setPhase("interrupted");
-          },
-          onCompleted: (payload) => {
-            if (runStartRef.current != null) {
-              setElapsedMs(performance.now() - runStartRef.current);
-            }
-            setThreadId(payload.thread_id);
-            syncRunQueryParam(payload.thread_id);
-            setTrace((prev) => [...prev, ...payload.trace]);
-            setInterrupt(null);
-            setBriefJson(payload.brief_json);
-            setBriefMarkdown(payload.brief_markdown);
-            setComputedStats(payload.computed_stats);
-            setRunNotes(payload.brief_json?.run_notes || []);
-            setPhase("completed");
-            void hydrateCompletedRun(payload.thread_id);
-          },
-          onError: (msg) => {
-            setErrorMessage(msg);
-            setPhase("error");
-          },
-        },
-        ctrl.signal,
-      );
+          ctrl.signal,
+        );
+      } finally {
+        resumeInFlightRef.current = false;
+      }
     },
     [elapsedMs, hydrateCompletedRun, threadId],
   );

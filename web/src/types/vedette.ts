@@ -145,7 +145,17 @@ export interface SseFinalCompleted {
   trace: string[];
 }
 
-export type SseEvent = SseNodeEvent | SseFinalInterrupted | SseFinalCompleted;
+export interface SseFinalError {
+  thread_id: string;
+  status: "error";
+  error: string;
+}
+
+export type SseEvent =
+  | SseNodeEvent
+  | SseFinalInterrupted
+  | SseFinalCompleted
+  | SseFinalError;
 
 export interface GetRunResponse {
   thread_id: string;

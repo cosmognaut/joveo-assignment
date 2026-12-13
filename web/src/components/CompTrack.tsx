@@ -90,7 +90,7 @@ export function CompTrack({ stats }: { stats: ComputedStats }) {
 
           {/* Interquartile range bar (P25 -> P75) */}
           <div
-            className="animate-pave-bar absolute top-3 h-3 rounded-md bg-gradient-to-r from-[#8B7BFF] via-[#A86BFF] to-[#2563FF] shadow-[0_0_20px_rgba(37,99,255,0.45)]"
+            className="animate-pave-bar absolute top-3 h-3 rounded-md bg-gradient-to-r from-[#78C7FF] via-[#3B82F6] to-[#2563FF] shadow-[0_0_20px_rgba(37,99,255,0.45)]"
             style={{
               left: `${leftPct}%`,
               width: `${Math.max(rightPct - leftPct, 2)}%`,

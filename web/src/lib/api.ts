@@ -13,16 +13,16 @@ export const API_BASE = (
 
 export const DEMO_PRESETS: DemoPreset[] = [
   {
-    id: "da-bangalore",
-    label: "Data Analyst, Bangalore",
+    id: "backend-nyc",
+    label: "Senior Backend Engineer, New York",
     tag: "Cached demo",
     request: {
-      role: "Data Analyst",
-      location: "Bangalore, India",
-      seniority: "Mid-level",
-      work_mode: "hybrid",
-      preferred_currency: "INR",
-      demo_cache_key: "data_analyst_bangalore",
+      role: "Senior Backend Engineer",
+      location: "New York, NY",
+      seniority: "Senior",
+      work_mode: "any",
+      preferred_currency: "USD",
+      demo_cache_key: "senior_backend_nyc",
     },
   },
   {
@@ -126,6 +126,9 @@ async function readSseStream(
     } else if ("status" in parsed && parsed.status === "completed") {
       receivedTerminal = true;
       handlers.onCompleted(parsed);
+    } else if ("status" in parsed && parsed.status === "error") {
+      receivedTerminal = true;
+      handlers.onError(parsed.error || "Run failed on the server.");
     }
   };
 
