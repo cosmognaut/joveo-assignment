@@ -33,13 +33,13 @@ The core problem CSMs face with clients is ambiguity in what they really want, a
 
 vedette runs as an explicit LangGraph state machine that separates LLM judgment (scoping, query planning, relevance/skill extraction, prose synthesis) from deterministic Python computation (deduplication, FX normalisation, salary stats, confidence scoring):
 
-<p align="center">
+<div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/vedette-architecture-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/vedette-architecture-light.png" />
-    <img alt="vedette architecture diagram" src="./assets/vedette-architecture-light.png" />
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/vedette-flow-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/vedette-flow-light.png" />
+    <img alt="vedette architecture diagram" src="./assets/vedette-flow-light.png" />
   </picture>
-</p>
+</div>
 
 Every run moves through five pipeline stages surfaced in the UI rail: butter-yellow pills pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2x`, and all compensation, FX, recency, and confidence calculations run deterministically in Python before final synthesis.
 
