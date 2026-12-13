@@ -244,7 +244,7 @@ export function LandingPage({
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-3xl text-center">
               <h1 className="text-center text-5xl font-medium leading-[1.06] tracking-[-0.03em] text-[#0A0E1F] md:text-[66px]">
-                Meet Vedette,
+                Meet vedette,
                 <br />
                 your AI talent market scout.
               </h1>
@@ -260,32 +260,85 @@ export function LandingPage({
                   onClick={onOpenWorkbench}
                   className="btn-pave btn-pave-primary h-11 cursor-pointer px-6 text-[15px]"
                 >
-                  Launch Vedette
+                  Launch vedette
                 </button>
               </div>
             </div>
+          </div>
 
-            {/* Pave Dark Navy Hero Showcase Card (borderless tonal elevation) */}
-            <div className="mx-auto mt-14 max-w-[780px]">
-              <div className="rounded-[24px] bg-[#0B0F24] p-5 shadow-[0_30px_90px_rgba(6,10,36,0.55)] md:p-7">
+          {/* 3-Card Dark Navy Hero Showcase Strip (borderless tonal elevation, full-viewport span) */}
+          <div className="mx-auto mt-14 grid w-full max-w-[1480px] grid-cols-1 gap-5 lg:grid-cols-[1fr_1.28fr_1fr] lg:items-stretch lg:px-4">
+              {/* Left Card: HITL Scope & Credit Guard */}
+              <div className="flex flex-col rounded-[24px] bg-[#0B0F24] p-5 shadow-[0_24px_70px_rgba(6,10,36,0.48)] md:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-300">
+                    Pauses vague prompts
+                  </span>
+                  <span className="rounded-lg bg-[#1A244A] px-2.5 py-1 font-mono-num text-[11px] font-medium text-[#F3F76F]">
+                    0 credits spent
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-1 flex-col justify-between rounded-2xl bg-gradient-to-b from-[#1D327A] to-[#132054] p-5">
+                  <div>
+                    <div className="text-xs font-medium text-slate-300">
+                      Input received
+                    </div>
+                    <div className="mt-1 text-lg font-medium tracking-tight text-white">
+                      “Engineer, Texas”
+                    </div>
+
+                    <div className="mt-5 space-y-2.5">
+                      {[
+                        { label: "Discipline", value: "Senior Backend" },
+                        { label: "Metro", value: "Austin, TX" },
+                        { label: "Work mode", value: "Hybrid" },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0F24]/55 px-3 py-2 text-xs"
+                        >
+                          <span className="text-slate-300">{row.label}</span>
+                          <span className="font-medium text-white">{row.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-3.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#72C2FF]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#72C2FF]" />
+                      LangGraph HITL
+                    </span>
+                    <span className="font-mono-num text-slate-300">
+                      max 3 questions
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Center Card: Compensation & Market Benchmark */}
+              <div className="flex flex-col rounded-[24px] bg-[#0B0F24] p-5 shadow-[0_30px_90px_rgba(6,10,36,0.58)] md:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="text-sm font-medium text-slate-300">
                     Helps with insights like
                   </span>
-                  <div className="rounded-xl bg-[#2563FF] px-4 py-2 text-sm font-medium text-white">
-                    Senior Backend Engineer · Austin, TX · Hybrid
+                  <div className="rounded-xl bg-[#2563FF] px-3.5 py-1.5 text-xs font-medium text-white sm:text-sm">
+                    Senior Backend · Austin, TX · Hybrid
                   </div>
                 </div>
 
-                <div className="mt-5 rounded-2xl bg-gradient-to-b from-[#1D327A] to-[#132054] p-6 md:p-8">
-                  <div className="text-xs font-medium text-slate-300">
-                    Suggested base pay
-                  </div>
-                  <div className="font-mono-num mt-1 text-3xl font-medium tracking-tight text-white md:text-4xl">
-                    $145k–$175k
+                <div className="mt-4 flex flex-1 flex-col justify-between rounded-2xl bg-gradient-to-b from-[#1D327A] to-[#132054] p-6">
+                  <div>
+                    <div className="text-xs font-medium text-slate-300">
+                      Suggested base pay
+                    </div>
+                    <div className="font-mono-num mt-1 text-3xl font-medium tracking-tight text-white md:text-4xl">
+                      $145k–$175k
+                    </div>
                   </div>
 
-                  <div className="mt-7 space-y-5">
+                  <div className="mt-6 space-y-5">
                     {/* Row 1: Market */}
                     <div>
                       <div className="mb-2 flex items-center justify-between text-xs font-medium">
@@ -294,7 +347,7 @@ export function LandingPage({
                       </div>
                       <div className="relative h-3 w-full overflow-hidden rounded-md bg-white/10">
                         <div
-                          className="animate-pave-bar relative h-full rounded-md bg-gradient-to-r from-[#8B7BFF] via-[#A78BFA] to-[#9333EA]"
+                          className="animate-pave-bar relative h-full rounded-md bg-gradient-to-r from-[#72C2FF] via-[#3B82F6] to-[#2563FF]"
                           style={{ marginLeft: "8%", width: "84%" }}
                         >
                           <span className="absolute inset-y-0 left-[22%] w-[2px] bg-white/90" />
@@ -343,17 +396,70 @@ export function LandingPage({
                   </div>
                 </div>
               </div>
-            </div>
+
+              {/* Right Card: Deterministic Math & Provenance */}
+              <div className="flex flex-col rounded-[24px] bg-[#0B0F24] p-5 shadow-[0_24px_70px_rgba(6,10,36,0.48)] md:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-300">
+                    Zero LLM math
+                  </span>
+                  <span className="rounded-lg bg-[#1A244A] px-2.5 py-1 font-mono-num text-[11px] font-medium text-[#4ADE80]">
+                    GBP =&gt; USD
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-1 flex-col justify-between rounded-2xl bg-gradient-to-b from-[#1D327A] to-[#132054] p-5">
+                  <div>
+                    <div className="text-xs font-medium text-slate-300">
+                      Registered Nurse · London
+                    </div>
+                    <div className="mt-1 flex items-baseline gap-2">
+                      <span className="font-mono-num text-2xl font-medium tracking-tight text-white">
+                        $76,362
+                      </span>
+                      <span className="text-xs text-slate-300">FX-adjusted</span>
+                    </div>
+
+                    <div className="mt-5 space-y-2.5">
+                      {[
+                        { label: "Outlier filter", value: "Tukey 1.5× IQR" },
+                        { label: "Annualization", value: "40h/wk FTE" },
+                        { label: "Pay fallback", value: "Regex text parse" },
+                      ].map((row) => (
+                        <div
+                          key={row.label}
+                          className="flex items-center justify-between gap-2 rounded-xl bg-[#0B0F24]/55 px-3 py-2 text-xs"
+                        >
+                          <span className="text-slate-300">{row.label}</span>
+                          <span className="font-mono-num font-medium text-white">
+                            {row.value}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-3.5 text-[11px]">
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#4ADE80]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#12D14B]" />
+                      Deterministic Python
+                    </span>
+                    <span className="font-mono-num text-slate-300">
+                      .md &amp; .json export
+                    </span>
+                  </div>
+                </div>
+              </div>
           </div>
         </section>
 
         {/* Lower Section: #080C1F Deep Midnight Navy + 2+3 Saturated Pave Bento */}
         <section id="how-it-works" className="bg-[#080C1F] px-6 pt-16 pb-12 sm:pt-24 sm:pb-16">
           <div className="mx-auto max-w-6xl">
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-end">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
               <div className="md:col-span-6">
-                <h2 className="text-3xl font-medium tracking-[-0.025em] text-white md:text-4xl">
-                  Dive deeper into how Vedette works
+                <h2 className="max-w-md text-3xl font-medium leading-[1.12] tracking-[-0.025em] text-white md:text-4xl">
+                  Dive deeper into how vedette works
                 </h2>
               </div>
               <div className="md:col-span-6">

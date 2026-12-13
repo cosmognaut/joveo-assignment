@@ -80,7 +80,7 @@ export function Navbar({
             }
             className="btn-pave btn-pave-primary h-11 cursor-pointer whitespace-nowrap px-5 text-sm"
           >
-            {page === "workbench" ? "New Run" : "Launch Vedette"}
+            {page === "workbench" ? "New Run" : "Launch vedette"}
           </button>
         </div>
       </div>

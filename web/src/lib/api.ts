@@ -67,7 +67,7 @@ async function readSseStream(
   } catch (err) {
     if (signal?.aborted) return;
     const msg = err instanceof Error ? err.message : "Network request failed";
-    handlers.onError(`Unable to reach Vedette API (${API_BASE}): ${msg}`);
+    handlers.onError(`Unable to reach vedette API (${API_BASE}): ${msg}`);
     return;
   }
 

@@ -541,7 +541,7 @@ export function WorkbenchPage({
         {phase === "idle" ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-medium text-white/95">
-              Enter a role and location above, or try a cached demo to run Vedette.
+              Enter a role and location above, or try a cached demo to run vedette.
             </p>
           </div>
         ) : null}
