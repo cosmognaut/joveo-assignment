@@ -41,7 +41,7 @@ vedette runs as an explicit LangGraph state machine that separates LLM judgment 
   </picture>
 </p>
 
-Every run moves through five pipeline stages surfaced in the UI rail: amber nodes pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2x`, and all compensation, FX, recency, and confidence calculations run deterministically in Python before final synthesis.
+Every run moves through five pipeline stages surfaced in the UI rail: butter-yellow pills pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2x`, and all compensation, FX, recency, and confidence calculations run deterministically in Python before final synthesis.
 
 ## Quick start
 **Requirements:** Python **3.13+**, Node.js **18+** (for the web UI), and `uv`.
