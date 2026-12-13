@@ -42,16 +42,18 @@ function HorizontalBarList({
   items,
   emptyLabel,
   barColor,
+  className = "",
 }: {
   title: string;
   items: NamedCount[];
   emptyLabel: string;
   barColor: string;
+  className?: string;
 }) {
   const max = Math.max(...items.map((i) => i.count), 1);
 
   return (
-    <div className="min-w-0 rounded-2xl bg-[#121936] p-5">
+    <div className={`min-w-0 rounded-2xl bg-[#121936] p-5 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-medium text-white">{title}</h3>
         <span className="font-mono-num shrink-0 text-[11px] text-slate-300">
@@ -142,12 +144,19 @@ export function BriefCanvas({
     { label: "Unknown", count: rec.unknown, color: "#334155" },
   ];
 
+  const outlookBorderClass =
+    briefJson.hiring_outlook === "Favourable"
+      ? "border-[#12D14B]/70"
+      : briefJson.hiring_outlook === "Competitive"
+        ? "border-[#F3F76F]/70"
+        : "border-[#FB7185]/70";
+
   return (
     <div className="space-y-5">
       {/* Executive Header */}
-      <section className="rounded-2xl bg-[#121936] p-6">
-        <div className="flex flex-col justify-between gap-4 pb-4 md:flex-row md:items-start">
-          <div className="min-w-0 space-y-2">
+      <section className="rounded-2xl bg-[#121936] p-6 sm:p-7">
+        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
+          <div className="min-w-0 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <StatusPill tone={outlookTone(briefJson.hiring_outlook)} dot microTag>
                 {briefJson.hiring_outlook}
@@ -164,12 +173,6 @@ export function BriefCanvas({
             <h1 className="text-3xl font-medium tracking-[-0.025em] text-white [overflow-wrap:anywhere] sm:text-4xl">
               {briefJson.role}
             </h1>
-            {briefJson.hiring_outlook_reason ? (
-              <p className="text-xs font-normal text-slate-200 [overflow-wrap:anywhere]">
-                <span className="font-medium text-slate-300">Outlook rationale:</span>{" "}
-                {briefJson.hiring_outlook_reason}
-              </p>
-            ) : null}
           </div>
 
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -221,9 +224,29 @@ export function BriefCanvas({
           </div>
         </div>
 
-        <p className="mt-1 max-w-4xl text-sm leading-relaxed text-slate-200 [overflow-wrap:anywhere]">
-          {briefJson.summary}
-        </p>
+        <div className="mt-5 grid grid-cols-1 gap-5 border-t border-white/[0.08] pt-5 lg:grid-cols-12">
+          <div className={briefJson.hiring_outlook_reason ? "min-w-0 lg:col-span-7" : "min-w-0 lg:col-span-12"}>
+            <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-400">
+              Executive Summary
+            </span>
+            <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.68] text-slate-100 [overflow-wrap:anywhere]">
+              {briefJson.summary}
+            </p>
+          </div>
+
+          {briefJson.hiring_outlook_reason ? (
+            <div
+              className={`min-w-0 rounded-xl border-l-2 bg-[#1A244A]/80 p-4 lg:col-span-5 ${outlookBorderClass}`}
+            >
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-slate-300">
+                Outlook Rationale
+              </span>
+              <p className="mt-1.5 text-[13px] leading-[1.6] text-slate-200 [overflow-wrap:anywhere]">
+                {briefJson.hiring_outlook_reason}
+              </p>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* 4-Card KPI & Benchmark Strip */}
@@ -345,70 +368,78 @@ export function BriefCanvas({
         </div>
       </section>
 
-      {/* 2-Column Analytical Grid */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left ~60% (7 cols) */}
-        <div className="min-w-0 space-y-5 lg:col-span-7">
-          <div className="rounded-2xl bg-[#121936] p-5">
-            <div className="flex items-center justify-between gap-2 pb-1">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#72C2FF]" />
-                <h2 className="text-sm font-medium text-white">Key Insights</h2>
-              </div>
-              <span className="text-[11px] text-slate-300">
-                Confidence resolved deterministically
-              </span>
-            </div>
-
-            {briefJson.insights.length === 0 ? (
-              <p className="mt-4 text-xs text-slate-200">
-                No grounded insights generated for this sample.
-              </p>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {briefJson.insights.map((insight, idx) => (
-                  <li
-                    key={idx}
-                    className="rounded-xl bg-[#1A244A] p-3.5"
-                  >
-                    <p className="text-sm leading-snug text-slate-100 [overflow-wrap:anywhere]">
-                      {insight.claim}
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                      <StatusPill tone={confidenceTone(insight.confidence)} dot microTag>
-                        {insight.confidence} confidence
-                      </StatusPill>
-                      <span className="rounded-md bg-[#2563FF]/25 px-2 py-0.5 text-[11px] font-medium text-[#93C5FD]">
-                        {insight.basis === "pay" ? "Pay" : "Volume"} basis
-                      </span>
-                      <span className="font-mono-num rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-200">
-                        n={insight.evidence_count}
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+      {/* Key Insights (compact 2-column grid) */}
+      <section className="rounded-2xl bg-[#121936] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#72C2FF]" />
+            <h2 className="text-sm font-medium text-white">Key Insights</h2>
           </div>
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <HorizontalBarList
-              title="Top Skills"
-              items={stats.top_skills}
-              emptyLabel="No verified skills extracted."
-              barColor="bg-[#2563FF]"
-            />
-            <HorizontalBarList
-              title="Top Hiring Employers"
-              items={stats.top_employers}
-              emptyLabel="No employers recorded."
-              barColor="bg-[#A86BFF]"
-            />
-          </div>
+          <span className="text-[11px] text-slate-300">
+            Confidence resolved deterministically
+          </span>
         </div>
 
-        {/* Right ~40% (5 cols) */}
-        <div className="min-w-0 space-y-5 lg:col-span-5">
+        {briefJson.insights.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-200">
+            No grounded insights generated for this sample.
+          </p>
+        ) : (
+          <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+            {briefJson.insights.map((insight, idx) => {
+              const spanOddLast =
+                briefJson.insights.length % 2 === 1 && idx === briefJson.insights.length - 1;
+              return (
+                <li
+                  key={idx}
+                  className={`flex min-w-0 flex-col justify-between rounded-xl bg-[#1A244A] p-3.5 ${
+                    spanOddLast ? "md:col-span-2" : ""
+                  }`}
+                >
+                  <p className="text-sm leading-snug text-slate-100 [overflow-wrap:anywhere]">
+                    {insight.claim}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <StatusPill tone={confidenceTone(insight.confidence)} dot microTag>
+                      {insight.confidence} confidence
+                    </StatusPill>
+                    <span className="rounded-md bg-[#2563FF]/25 px-2 py-0.5 text-[11px] font-medium text-[#93C5FD]">
+                      {insight.basis === "pay" ? "Pay" : "Volume"} basis
+                    </span>
+                    <span className="font-mono-num rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-medium text-slate-200">
+                      n={insight.evidence_count}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {/* 3-Column Market Breakdown & Methodology */}
+      <section className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-12 lg:items-stretch">
+        <div className="min-w-0 lg:col-span-4">
+          <HorizontalBarList
+            title="Top Skills"
+            items={stats.top_skills}
+            emptyLabel="No verified skills extracted."
+            barColor="bg-[#2563FF]"
+            className="h-full"
+          />
+        </div>
+
+        <div className="min-w-0 lg:col-span-4">
+          <HorizontalBarList
+            title="Top Hiring Employers"
+            items={stats.top_employers}
+            emptyLabel="No employers recorded."
+            barColor="bg-[#A86BFF]"
+            className="h-full"
+          />
+        </div>
+
+        <div className="flex min-w-0 flex-col gap-5 md:col-span-2 lg:col-span-4">
           <div className="rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center gap-2 pb-1">
               <Award className="h-4 w-4 text-[#12D14B]" />
@@ -435,7 +466,7 @@ export function BriefCanvas({
             )}
           </div>
 
-          <div className="min-w-0 overflow-hidden rounded-2xl bg-[#121936] p-5">
+          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl bg-[#121936] p-5">
             <div className="flex items-center gap-2 pb-1">
               <Info className="h-4 w-4 text-slate-300" />
               <h2 className="text-sm font-medium text-white">
