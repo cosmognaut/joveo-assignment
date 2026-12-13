@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "General Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-midnight: #080C1F;
+  --color-navy-card: #121936;
+  --color-ink: #0A0E1F;
+  --color-cobalt: #2563FF;
+  --color-cobalt-deep: #1338D6;
+  --color-butter: #F3F76F;
+  --color-butter-hover: #EAEF54;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #080C1F;
+    color: #FFFFFF;
+  }
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pave full-bleed sky -> cobalt -> midnight navy progression */
+.bg-pave-hero-flow {
+  background-color: #080C1F;
+  background-image:
+    radial-gradient(115% 68% at 50% -6%, #DCF9FF 0%, #B4EEFF 26%, rgba(180, 238, 255, 0) 58%),
+    radial-gradient(78% 58% at 4% 10%, rgba(120, 199, 255, 0.92) 0%, rgba(37, 99, 255, 0) 64%),
+    radial-gradient(78% 58% at 96% 10%, rgba(120, 199, 255, 0.92) 0%, rgba(37, 99, 255, 0) 64%),
+    linear-gradient(
+      180deg,
+      #DCF9FF 0%,
+      #78C7FF 22%,
+      #2563FF 48%,
+      #132B7A 72%,
+      #080C1F 100%
+    );
+}
+
+/* Workbench generous sky-blue -> cobalt -> deep indigo -> #080C1F flow + subtle lower ambient depth */
+.bg-pave-workbench-flow {
+  background-color: #080C1F;
+  background-image:
+    radial-gradient(125% 460px at 50% -50px, #DCF9FF 0%, #9EE5FF 34%, rgba(158, 229, 255, 0) 70%),
+    radial-gradient(960px 540px at 50% 820px, rgba(37, 99, 255, 0.14) 0%, rgba(37, 99, 255, 0) 72%),
+    radial-gradient(1040px 620px at 50% 1560px, rgba(37, 99, 255, 0.11) 0%, rgba(37, 99, 255, 0) 75%),
+    linear-gradient(
+      180deg,
+      #DCF9FF 0px,
+      #78C7FF 155px,
+      #2563FF 320px,
+      #132B7A 460px,
+      #080C1F 620px,
+      #080C1F 100%
+    );
+}
+
+/* Smooth Pave square -> rounded-rectangle button morph (10px -> 26px) */
+.btn-pave {
+  border-radius: 10px;
+  transition-property: border-radius, background-color, color, box-shadow, transform;
+  transition-duration: 300ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-pave:hover:not(:disabled),
+.btn-pave:focus-visible:not(:disabled) {
+  border-radius: 26px;
+}
+
+.btn-pave:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-pave-primary {
+  background-color: #F3F76F;
+  color: #0A0E1F;
+  font-weight: 500;
+}
+
+.btn-pave-primary:hover:not(:disabled) {
+  background-color: #EAEF54;
+}
+
+.btn-pave-secondary {
+  background-color: #FFFFFF;
+  color: #0A0E1F;
+  font-weight: 500;
+}
+
+.btn-pave-secondary:hover:not(:disabled) {
+  background-color: #F8FAFC;
+}
+
+.btn-pave-dark {
+  background-color: #1A244A;
+  color: #FFFFFF;
+  font-weight: 500;
+}
+
+.btn-pave-dark:hover:not(:disabled) {
+  background-color: #243263;
+}
+
+@keyframes paveBarGlide {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-pave-bar {
+  transform-origin: left center;
+  animation: paveBarGlide 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
