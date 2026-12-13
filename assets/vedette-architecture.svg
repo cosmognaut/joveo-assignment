@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="472" viewBox="0 0 1060 472" fill="none" role="img" aria-label="vedette LangGraph architecture diagram">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5 z" fill="#64748B"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5 z" fill="#F59E0B"/>
+    </marker>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1.5 1.5 L 8.5 5 L 1.5 8.5 z" fill="#38BDF8"/>
+    </marker>
+  </defs>
+
+  <style>
+    .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+    .title { font-size: 14px; font-weight: 600; fill: #F8FAFC; }
+    .title-dark { font-size: 14px; font-weight: 600; fill: #0F172A; }
+    .sub { font-size: 11.5px; font-weight: 400; fill: #94A3B8; }
+    .sub-dark { font-size: 11.5px; font-weight: 500; fill: #475569; }
+    .edge { font-size: 11.5px; font-weight: 600; fill: #CBD5E1; }
+    .diamond-text { font-size: 11.5px; font-weight: 600; fill: #0F172A; }
+    .line { stroke: #64748B; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .line-amber { stroke: #F59E0B; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+    .line-cyan { stroke: #38BDF8; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  </style>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1058" height="470" rx="16" fill="#0B1120" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- ================= ROW 1: INTAKE & PLANNING ================= -->
+
+  <!-- Role brief (input pill) -->
+  <rect x="20" y="76" width="88" height="44" rx="22" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+  <text x="64" y="103" text-anchor="middle" class="font title">Role brief</text>
+
+  <path d="M 108 98 H 132" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Intake triage -->
+  <rect x="134" y="70" width="120" height="56" rx="10" fill="#172554" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="194" y="94" text-anchor="middle" class="font title">Intake triage</text>
+  <text x="194" y="112" text-anchor="middle" class="font sub">Check ambiguity</text>
+
+  <path d="M 254 98 H 274" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Scope decision diamond -->
+  <polygon points="334,60 392,98 334,136 276,98" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="334" y="102" text-anchor="middle" class="font diamond-text">Ambiguous?</text>
+
+  <!-- No -> Keep scope -->
+  <path d="M 334 60 V 48 H 422" class="line" marker-end="url(#arrow)"/>
+  <text x="378" y="41" text-anchor="middle" class="font edge">No</text>
+  <rect x="424" y="26" width="142" height="44" rx="10" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+  <text x="495" y="53" text-anchor="middle" class="font title">Keep scope</text>
+
+  <!-- Yes -> HITL clarify -->
+  <path d="M 334 136 V 148 H 422" class="line-amber" marker-end="url(#arrow-amber)"/>
+  <text x="378" y="164" text-anchor="middle" class="font edge" style="fill:#FBBF24;">Yes</text>
+  <rect x="424" y="126" width="142" height="44" rx="22" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="495" y="153" text-anchor="middle" class="font title-dark">HITL: clarify</text>
+
+  <!-- Merge Keep scope + Clarify -> Plan search -->
+  <path d="M 566 48 H 588 V 98 H 608" class="line" marker-end="url(#arrow)"/>
+  <path d="M 566 148 H 588 V 98" class="line"/>
+
+  <!-- Plan search -->
+  <rect x="610" y="70" width="122" height="56" rx="10" fill="#172554" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="671" y="94" text-anchor="middle" class="font title">Plan search</text>
+  <text x="671" y="112" text-anchor="middle" class="font sub">Titles &amp; currency</text>
+
+  <path d="M 732 98 H 752" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Review plan decision diamond -->
+  <polygon points="812,60 870,98 812,136 754,98" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="812" y="102" text-anchor="middle" class="font diamond-text">Review plan?</text>
+
+  <!-- No -> Auto-proceed -->
+  <path d="M 812 60 V 48 H 896" class="line" marker-end="url(#arrow)"/>
+  <text x="854" y="41" text-anchor="middle" class="font edge">No</text>
+  <rect x="898" y="26" width="140" height="44" rx="10" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+  <text x="968" y="53" text-anchor="middle" class="font title">Auto-proceed</text>
+
+  <!-- Yes -> HITL approve -->
+  <path d="M 812 136 V 148 H 896" class="line-amber" marker-end="url(#arrow-amber)"/>
+  <text x="854" y="164" text-anchor="middle" class="font edge" style="fill:#FBBF24;">Yes</text>
+  <rect x="898" y="126" width="140" height="44" rx="22" fill="#FEF3C7" stroke="#D97706" stroke-width="1.5"/>
+  <text x="968" y="153" text-anchor="middle" class="font title-dark">HITL: approve</text>
+
+  <!-- ================= ROW 1 -> ROW 2 CONNECTOR BUS ================= -->
+  <path d="M 1038 48 H 1050 V 196 H 18 V 336 H 38" class="line-cyan" marker-end="url(#arrow-cyan)"/>
+  <path d="M 1038 148 H 1050" class="line-cyan"/>
+
+  <!-- ================= ROW 2: FETCH, ANALYZE & BRIEF ================= -->
+
+  <!-- Fetch postings -->
+  <rect x="40" y="308" width="154" height="56" rx="10" fill="#172554" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="117" y="332" text-anchor="middle" class="font title">Fetch postings</text>
+  <text x="117" y="350" text-anchor="middle" class="font sub">JSearch v2 / cache</text>
+
+  <path d="M 194 336 H 230" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Postings decision diamond -->
+  <polygon points="284,300 338,336 284,372 230,336" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="284" y="340" text-anchor="middle" class="font diamond-text">Postings?</text>
+
+  <!-- Top loop: Under 15 (max 2x) -> Broaden search -> Fetch postings -->
+  <path d="M 284 300 V 248 H 254" class="line" marker-end="url(#arrow)"/>
+  <text x="328" y="280" text-anchor="middle" class="font edge">&lt; 15 (max 2x)</text>
+  <rect x="92" y="222" width="160" height="50" rx="10" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="172" y="244" text-anchor="middle" class="font title">Broaden search</text>
+  <text x="172" y="261" text-anchor="middle" class="font sub">Relax query or date</text>
+  <path d="M 117 272 V 306" class="line-cyan" marker-end="url(#arrow-cyan)"/>
+
+  <!-- Right: Ready -> Analyze batches -->
+  <path d="M 338 336 H 418" class="line" marker-end="url(#arrow)"/>
+  <text x="378" y="326" text-anchor="middle" class="font edge">Ready</text>
+  <rect x="420" y="308" width="176" height="56" rx="10" fill="#172554" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="508" y="332" text-anchor="middle" class="font title">Analyze batches</text>
+  <text x="508" y="350" text-anchor="middle" class="font sub">Send() parallel chunks</text>
+
+  <!-- Bottom: 0 after retries -> Skip analysis -->
+  <path d="M 284 372 V 418 H 418" class="line" marker-end="url(#arrow)"/>
+  <text x="351" y="410" text-anchor="middle" class="font edge">0 after retries</text>
+  <rect x="420" y="396" width="176" height="44" rx="10" fill="#1E293B" stroke="#475569" stroke-width="1.5"/>
+  <text x="508" y="423" text-anchor="middle" class="font title">Skip analysis</text>
+
+  <!-- Merge Analyze + Skip -> Stats & brief -->
+  <path d="M 596 336 H 654" class="line" marker-end="url(#arrow)"/>
+  <path d="M 596 418 H 626 V 336" class="line"/>
+
+  <!-- Stats & brief -->
+  <rect x="656" y="308" width="190" height="56" rx="10" fill="#064E3B" stroke="#10B981" stroke-width="1.5"/>
+  <text x="751" y="332" text-anchor="middle" class="font title">Stats &amp; brief</text>
+  <text x="751" y="350" text-anchor="middle" class="font sub" style="fill:#A7F3D0;">Python FX, IQR &amp; prose</text>
+
+  <path d="M 846 336 H 880" class="line" marker-end="url(#arrow)"/>
+
+  <!-- Client brief output pill -->
+  <rect x="882" y="310" width="156" height="52" rx="26" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+  <text x="960" y="333" text-anchor="middle" class="font title">Client brief</text>
+  <text x="960" y="350" text-anchor="middle" class="font sub">UI / Markdown / JSON</text>
+</svg>
