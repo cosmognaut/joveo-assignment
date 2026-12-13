@@ -1,0 +1,203 @@
+{
+  "brief": {
+    "role": "Senior Backend Software Engineer",
+    "location": "Austin, TX",
+    "summary": "The Austin market shows 17 relevant Senior Backend Software Engineer postings, all within the last 30 days, with distributed systems appearing in 8 postings and backend development in 6. Compensation data is limited because only 3 postings disclosed salary, but the disclosed median is $211,150, with an interquartile range of $195,575 to $211,175; pay confidence is low.",
+    "hiring_outlook": "Competitive",
+    "hiring_outlook_reason": "The 17 relevant postings and repeated hiring by several employers indicate active competition for senior backend profiles. However, the sample is modest and compensation disclosure is limited to 3 postings, so the outlook should be treated as medium-confidence.",
+    "insights": [
+      {
+        "claim": "The Austin market has 17 relevant postings for Senior Backend Software Engineer roles, including 8 posted within the last 7 days and 9 posted within the last 30 days.",
+        "basis": "volume",
+        "confidence": "Medium",
+        "evidence_count": 17
+      },
+      {
+        "claim": "Distributed systems is the most frequently listed skill, appearing in 8 relevant postings, followed by backend development in 6.",
+        "basis": "volume",
+        "confidence": "Medium",
+        "evidence_count": 8
+      },
+      {
+        "claim": "Only 3 of 17 relevant postings disclosed compensation, a disclosure rate of 17.6%.",
+        "basis": "pay",
+        "confidence": "Low",
+        "evidence_count": 3
+      },
+      {
+        "claim": "Among postings with disclosed compensation, the median salary is $211,150, with the 25th percentile at $195,575 and the 75th percentile at $211,175.",
+        "basis": "pay",
+        "confidence": "Low",
+        "evidence_count": 3
+      },
+      {
+        "claim": "The market is competitive, with multiple employers—including General Motors, PayPal, Realtor.com, and DMS Vision—each appearing in 2 relevant postings.",
+        "basis": "volume",
+        "confidence": "Medium",
+        "evidence_count": 8
+      }
+    ],
+    "recommendations": {
+      "suggested_job_title": "Senior Backend Software Engineer",
+      "salary_band": "195,575-211,175 USD",
+      "top_skills": [
+        "Distributed Systems",
+        "Backend Development",
+        "AI-Assisted Development",
+        "Backend Software Engineering",
+        "Backend Services",
+        "Go",
+        "Kotlin",
+        "Observability"
+      ],
+      "recommended_channels": [
+        "JobLeads",
+        "BeBee",
+        "Careers - News Corp"
+      ],
+      "top_benefits": []
+    },
+    "run_notes": [
+      "Q: What engineering discipline or specialization is the focus (e.g., software, mechanical, electrical, civil)? | A: Senior Backend Software Engineer",
+      "Q: Which Texas city or metro area should the search cover, or should it be statewide? | A: Austin, TX",
+      "Q: What seniority level and work mode are you targeting? | A: Senior; Hybrid",
+      "Query 'Senior Backend Software Engineer Austin TX': fetched 29 postings (cached=True)",
+      "Query 'Senior Backend Engineer Austin TX': fetched 28 postings (cached=True)",
+      "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null",
+      "No FX rate for unknown; posting bXZVWUNIcDN2VHFnV3g1N0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXWG90YW5nMlpXdFRVbVZCVW5oRVpVMDNTRkZpZHpsdlJsSTNPQzE1V0d4VlVWSnJWWFZEWmxBMVpsSlFMWEo2YURKcmJVdDRVRXRuWWtaTE5FcDJPSGxXY1hSVFIyZFZRa05qY21GTlFYcFJNazlhUmxNNFdrTmplSFZyT1VOc2QwbElibVZIYm14UWJuWlJhbnBaY0RNeVZFWldVblpPZUZCM1lVZEtNV3BhUjNwSlRuRVNGekpLYjJWaE5uSndSblI1WXpGelVWQXROMVJGYjFFNEdpSkJTRTR3UlRkR2RIRTFkbUZXZUhGS1VFd3dZVVZXUlZFd09WRjNNbDlxV0ZObjo2MThjMjgwYg skipped"
+    ]
+  },
+  "stats": {
+    "total_fetched": 39,
+    "relevant_count": 17,
+    "recency": {
+      "days_0_7": 8,
+      "days_8_14": 4,
+      "days_15_30": 5,
+      "older_than_30d": 0,
+      "unknown": 0
+    },
+    "top_employers": [
+      {
+        "name": "DMS Vision",
+        "count": 2
+      },
+      {
+        "name": "General Motors",
+        "count": 2
+      },
+      {
+        "name": "PayPal, Inc.",
+        "count": 2
+      },
+      {
+        "name": "Realtor.com",
+        "count": 2
+      },
+      {
+        "name": "Abundant Code",
+        "count": 1
+      }
+    ],
+    "publishers": [
+      {
+        "name": "JobLeads",
+        "count": 3
+      },
+      {
+        "name": "BeBee",
+        "count": 2
+      },
+      {
+        "name": "Careers - News Corp",
+        "count": 2
+      },
+      {
+        "name": "General Motors Careers",
+        "count": 2
+      },
+      {
+        "name": "Learn4Good",
+        "count": 2
+      }
+    ],
+    "disclosed_count": 3,
+    "disclosure_rate": 0.176,
+    "median": 211150.0,
+    "p25": 195575.0,
+    "p75": 211175.0,
+    "currency_inferred": false,
+    "outliers_dropped": 0,
+    "top_skills": [
+      {
+        "name": "Distributed Systems",
+        "count": 8
+      },
+      {
+        "name": "Backend Development",
+        "count": 6
+      },
+      {
+        "name": "AI-Assisted Development",
+        "count": 4
+      },
+      {
+        "name": "Backend Software Engineering",
+        "count": 4
+      },
+      {
+        "name": "Backend Services",
+        "count": 3
+      },
+      {
+        "name": "Go",
+        "count": 3
+      },
+      {
+        "name": "Kotlin",
+        "count": 3
+      },
+      {
+        "name": "Observability",
+        "count": 3
+      },
+      {
+        "name": "REST APIs",
+        "count": 3
+      },
+      {
+        "name": "Software Architecture",
+        "count": 3
+      }
+    ],
+    "top_benefits": [],
+    "volume_confidence": "Medium",
+    "pay_confidence": "Low",
+    "target_currency": "USD",
+    "assumptions": [
+      "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null",
+      "No FX rate for unknown; posting bXZVWUNIcDN2VHFnV3g1N0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXWG90YW5nMlpXdFRVbVZCVW5oRVpVMDNTRkZpZHpsdlJsSTNPQzE1V0d4VlVWSnJWWFZEWmxBMVpsSlFMWEo2YURKcmJVdDRVRXRuWWtaTE5FcDJPSGxXY1hSVFIyZFZRa05qY21GTlFYcFJNazlhUmxNNFdrTmplSFZyT1VOc2QwbElibVZIYm14UWJuWlJhbnBaY0RNeVZFWldVblpPZUZCM1lVZEtNV3BhUjNwSlRuRVNGekpLYjJWaE5uSndSblI1WXpGelVWQXROMVJGYjFFNEdpSkJTRTR3UlRkR2RIRTFkbUZXZUhGS1VFd3dZVVZXUlZFd09WRjNNbDlxV0ZObjo2MThjMjgwYg skipped"
+    ]
+  },
+  "run_notes": [
+    "Q: What engineering discipline or specialization is the focus (e.g., software, mechanical, electrical, civil)? | A: Senior Backend Software Engineer",
+    "Q: Which Texas city or metro area should the search cover, or should it be statewide? | A: Austin, TX",
+    "Q: What seniority level and work mode are you targeting? | A: Senior; Hybrid",
+    "Query 'Senior Backend Software Engineer Austin TX': fetched 29 postings (cached=True)",
+    "Query 'Senior Backend Engineer Austin TX': fetched 28 postings (cached=True)",
+    "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null",
+    "No FX rate for unknown; posting bXZVWUNIcDN2VHFnV3g1N0FBQUFBQT09OkVzd0JDb3dCUVVSRVlsZGxXWG90YW5nMlpXdFRVbVZCVW5oRVpVMDNTRkZpZHpsdlJsSTNPQzE1V0d4VlVWSnJWWFZEWmxBMVpsSlFMWEo2YURKcmJVdDRVRXRuWWtaTE5FcDJPSGxXY1hSVFIyZFZRa05qY21GTlFYcFJNazlhUmxNNFdrTmplSFZyT1VOc2QwbElibVZIYm14UWJuWlJhbnBaY0RNeVZFWldVblpPZUZCM1lVZEtNV3BhUjNwSlRuRVNGekpLYjJWaE5uSndSblI1WXpGelVWQXROMVJGYjFFNEdpSkJTRTR3UlRkR2RIRTFkbUZXZUhGS1VFd3dZVVZXUlZFd09WRjNNbDlxV0ZObjo2MThjMjgwYg skipped"
+  ],
+  "api_warnings": [],
+  "trace": [
+    "intake",
+    "clarify",
+    "plan_search",
+    "fetch_postings",
+    "analyze_batch",
+    "analyze_batch",
+    "analyze_batch",
+    "analyze_batch",
+    "aggregate_and_brief"
+  ]
+}

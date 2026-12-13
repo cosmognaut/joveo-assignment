@@ -1,0 +1,9 @@
+{
+  "user_id": "sample-2",
+  "role": "Engineer",
+  "location": "Texas",
+  "seniority": "",
+  "work_mode": "unspecified",
+  "preferred_currency": null,
+  "require_plan_approval": false
+}

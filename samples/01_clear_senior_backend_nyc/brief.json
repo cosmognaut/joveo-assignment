@@ -1,0 +1,192 @@
+{
+  "brief": {
+    "role": "Senior Backend Engineer",
+    "location": "New York, NY",
+    "summary": "The New York City market shows active demand for senior backend engineering, with 36 relevant postings, including 29 posted within the last 7 days. Compensation data is limited to 6 postings with disclosed salaries, showing a median of $208,750 and an interquartile range of $192,406.83 to $233,125; hiring is assessed as Competitive, with confidence high for posting volume and medium for pay.",
+    "hiring_outlook": "Competitive",
+    "hiring_outlook_reason": "The market has 36 relevant postings, including 29 from the last 7 days, indicating sustained demand, while the concentration of postings around backend systems, distributed systems, and scalable systems suggests employers are competing for a defined senior backend profile. Pay confidence is medium because only 6 postings disclosed salary information.",
+    "insights": [
+      {
+        "claim": "There is active demand for senior backend engineering in the New York City metropolitan area, with 36 relevant postings and 29 posted within the last 7 days.",
+        "basis": "volume",
+        "confidence": "High",
+        "evidence_count": 36
+      },
+      {
+        "claim": "Backend systems is the most frequently cited skill, appearing in 11 relevant postings, followed by distributed systems in 8 and scalable systems in 6.",
+        "basis": "volume",
+        "confidence": "High",
+        "evidence_count": 11
+      },
+      {
+        "claim": "The disclosed compensation range centers on a median of $208,750, with the 25th percentile at $192,406.83 and the 75th percentile at $233,125; pay evidence is limited to 6 postings.",
+        "basis": "pay",
+        "confidence": "Medium",
+        "evidence_count": 6
+      },
+      {
+        "claim": "API design, backend services, Java, observability, on-call operations, and technical leadership each appear in 5 relevant postings.",
+        "basis": "volume",
+        "confidence": "High",
+        "evidence_count": 5
+      }
+    ],
+    "recommendations": {
+      "suggested_job_title": "Senior Backend Engineer",
+      "salary_band": "192,407-233,125 USD",
+      "top_skills": [
+        "Backend Systems",
+        "Distributed systems",
+        "Scalable systems",
+        "API design",
+        "Backend Services",
+        "Java",
+        "Observability",
+        "On-call operations"
+      ],
+      "recommended_channels": [
+        "Talents By Vaia",
+        "JobLeads",
+        "Trabajo.org"
+      ],
+      "top_benefits": []
+    },
+    "run_notes": [
+      "Scope is the New York City metropolitan area.",
+      "Seniority is explicitly senior, and work mode is open to any arrangement.",
+      "Query 'Senior Backend Engineer New York NY': fetched 28 postings (cached=True)",
+      "Query 'Senior Backend Software Engineer New York NY': fetched 29 postings (cached=False)",
+      "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null"
+    ]
+  },
+  "stats": {
+    "total_fetched": 44,
+    "relevant_count": 36,
+    "recency": {
+      "days_0_7": 29,
+      "days_8_14": 4,
+      "days_15_30": 3,
+      "older_than_30d": 0,
+      "unknown": 0
+    },
+    "top_employers": [
+      {
+        "name": "Ramp",
+        "count": 3
+      },
+      {
+        "name": "102 ICF Incorporated, LLC",
+        "count": 1
+      },
+      {
+        "name": "Affirm, Inc.",
+        "count": 1
+      },
+      {
+        "name": "Apple Inc.",
+        "count": 1
+      },
+      {
+        "name": "Apple, Inc.",
+        "count": 1
+      }
+    ],
+    "publishers": [
+      {
+        "name": "Talents By Vaia",
+        "count": 13
+      },
+      {
+        "name": "JobLeads",
+        "count": 8
+      },
+      {
+        "name": "Trabajo.org",
+        "count": 4
+      },
+      {
+        "name": "Indeed",
+        "count": 3
+      },
+      {
+        "name": "ZipRecruiter",
+        "count": 2
+      }
+    ],
+    "disclosed_count": 6,
+    "disclosure_rate": 0.167,
+    "median": 208750.0,
+    "p25": 192406.83,
+    "p75": 233125.0,
+    "currency_inferred": false,
+    "outliers_dropped": 0,
+    "top_skills": [
+      {
+        "name": "Backend Systems",
+        "count": 11
+      },
+      {
+        "name": "Distributed systems",
+        "count": 8
+      },
+      {
+        "name": "Scalable systems",
+        "count": 6
+      },
+      {
+        "name": "API design",
+        "count": 5
+      },
+      {
+        "name": "Backend Services",
+        "count": 5
+      },
+      {
+        "name": "Java",
+        "count": 5
+      },
+      {
+        "name": "Observability",
+        "count": 5
+      },
+      {
+        "name": "On-call operations",
+        "count": 5
+      },
+      {
+        "name": "Technical Leadership",
+        "count": 5
+      },
+      {
+        "name": "Backend service development",
+        "count": 4
+      }
+    ],
+    "top_benefits": [],
+    "volume_confidence": "High",
+    "pay_confidence": "Medium",
+    "target_currency": "USD",
+    "assumptions": [
+      "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null"
+    ]
+  },
+  "run_notes": [
+    "Scope is the New York City metropolitan area.",
+    "Seniority is explicitly senior, and work mode is open to any arrangement.",
+    "Query 'Senior Backend Engineer New York NY': fetched 28 postings (cached=True)",
+    "Query 'Senior Backend Software Engineer New York NY': fetched 29 postings (cached=False)",
+    "Extracted disclosed salary ranges from job descriptions where JSearch structured salary fields were null"
+  ],
+  "api_warnings": [],
+  "trace": [
+    "intake",
+    "plan_search",
+    "fetch_postings",
+    "analyze_batch",
+    "analyze_batch",
+    "analyze_batch",
+    "analyze_batch",
+    "analyze_batch",
+    "aggregate_and_brief"
+  ]
+}

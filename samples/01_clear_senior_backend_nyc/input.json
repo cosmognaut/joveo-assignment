@@ -1,0 +1,9 @@
+{
+  "user_id": "sample-1",
+  "role": "Senior Backend Engineer",
+  "location": "New York, NY",
+  "seniority": "Senior",
+  "work_mode": "any",
+  "preferred_currency": "USD",
+  "require_plan_approval": false
+}

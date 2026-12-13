@@ -1,0 +1,32 @@
+{
+  "questions": [
+    "What engineering discipline or specialization is the focus (e.g., software, mechanical, electrical, civil)?",
+    "Which Texas city or metro area should the search cover, or should it be statewide?",
+    "What seniority level and work mode are you targeting?"
+  ],
+  "answers": [
+    "Senior Backend Software Engineer",
+    "Austin, TX",
+    "Senior; Hybrid"
+  ],
+  "resume_payload": {
+    "answers": [
+      {
+        "question": "What engineering discipline or specialization is the focus (e.g., software, mechanical, electrical, civil)?",
+        "answer": "Senior Backend Software Engineer"
+      },
+      {
+        "question": "Which Texas city or metro area should the search cover, or should it be statewide?",
+        "answer": "Austin, TX"
+      },
+      {
+        "question": "What seniority level and work mode are you targeting?",
+        "answer": "Senior; Hybrid"
+      }
+    ],
+    "role": "Senior Backend Software Engineer",
+    "location": "Austin, TX",
+    "seniority": "Senior",
+    "work_mode": "hybrid"
+  }
+}
