@@ -34,30 +34,38 @@ The core problem CSMs face with clients is ambiguity in what they really want, a
 vedette runs as an explicit LangGraph state machine that separates LLM judgment (scoping, query planning, relevance/skill extraction, prose synthesis) from deterministic Python computation (deduplication, FX normalisation, salary stats, confidence scoring):
 
 ```mermaid
-flowchart TD
-    Start(["Role brief"]) --> Intake["Intake triage"]
+flowchart LR
+    subgraph S1["Intake & Plan"]
+        direction TB
+        Start(["Role brief"]) --> Intake["Intake triage"]
+        Intake --> Scope{"Ambiguous?"}
+        Scope -->|Yes| Clarify(["HITL: clarify"])
+        Scope -->|No| Keep["Keep scope"]
+        Clarify --> Plan["Plan search"]
+        Keep --> Plan
+        Plan --> Review{"Review plan?"}
+        Review -->|Yes| Approve(["HITL: approve"])
+        Review -->|No| Auto["Auto-proceed"]
+    end
 
-    Intake --> Scope{{"Ambiguous?"}}
-    Scope -->|Yes| Clarify(["HITL: clarify scope"])
-    Scope -->|No| Clear["Keep scope"]
-    Clarify --> Plan["Plan search"]
-    Clear --> Plan
+    subgraph S2["Fetch & Analyze"]
+        direction TB
+        Fetch["Fetch postings"] --> Gate{"Postings?"}
+        Gate -->|"Under 15 (2x)"| Broaden["Broaden search"]
+        Broaden --> Fetch
+        Gate -->|"Ready"| Analyze["Analyze batches (parallel)"]
+        Gate -->|"0 after retries"| Skip["Skip analysis"]
+    end
 
-    Plan --> Review{{"Review plan?"}}
-    Review -->|Yes| Approve(["HITL: approve plan"])
-    Review -->|No| Auto["Auto-proceed"]
-    Approve --> Fetch["Fetch postings"]
+    subgraph S3["Stats & Brief"]
+        direction TB
+        Brief["Stats & brief"] --> Done(["Brief (UI / MD / JSON)"])
+    end
+
+    Approve --> Fetch
     Auto --> Fetch
-
-    Fetch --> Gate{{"Posting count?"}}
-    Gate -->|"Under 15 (max 2x)"| Broaden["Broaden search"]
-    Broaden --> Fetch
-    Gate -->|"Ready"| Analyze["Analyze batches (parallel)"]
-    Gate -->|"0 after retries"| Skip["Skip analysis"]
-    Analyze --> Brief["Stats & brief"]
+    Analyze --> Brief
     Skip --> Brief
-
-    Brief --> Done(["Client brief (UI / MD / JSON)"])
 
     classDef hitl fill:#fef3c7,stroke:#d97706,color:#111827
     classDef step fill:#eff6ff,stroke:#2563eb,color:#111827
@@ -65,9 +73,12 @@ flowchart TD
     classDef terminal fill:#f3f4f6,stroke:#4b5563,color:#111827
 
     class Clarify,Approve hitl
-    class Intake,Clear,Plan,Auto,Fetch,Broaden,Analyze,Skip,Brief step
+    class Intake,Keep,Plan,Auto,Fetch,Broaden,Analyze,Skip,Brief step
     class Scope,Review,Gate decision
     class Start,Done terminal
+    style S1 fill:transparent,stroke:#64748b
+    style S2 fill:transparent,stroke:#64748b
+    style S3 fill:transparent,stroke:#64748b
 ```
 
 Every run moves through five pipeline stages surfaced in the UI rail: amber nodes pause execution via LangGraph `interrupt()` for human input (`clarify`, `approve_plan`), thin searches loop automatically up to `2x`, and all compensation, FX, recency, and confidence calculations run deterministically in Python before final synthesis.
