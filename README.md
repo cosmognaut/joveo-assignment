@@ -2,9 +2,9 @@
     <img src="./assets/vedette-wordmark.svg" alt="vedette wordmark" />
 </p>
 <div align="center">
-    <h1 align="center">vedette <a href="https://vedette.ishu.foo/"><img src="https://img.shields.io/badge/visit-vedette.ishu.foo-c8ff00?labelColor=0d1117" alt="live console" /></a> </h1>
+    <h1 align="center">vedette <a href="https://vedette.ishu.foo/"><img src="https://img.shields.io/badge/visit-vedette.ishu.foo-07daf2?labelColor=0d1117" alt="live console" /></a> </h1>
 </div>
-<p align="center">Hiring market research assistant for CSMs and recruiters</p>
+<p align="center">hiring market research assistant for CSMs and recruiters</p>
 
 <p align="center">
     <img src="./assets/vedette-hero.png" alt="UI screenshot" />
@@ -61,4 +61,27 @@ graph TD;
         classDef default fill:#f2f0ff,line-height:1.2
         classDef first fill-opacity:0
         classDef last fill:#bfb6fc
+```
+
+## Quick start
+**Requirements:** Python **3.12+**, Node.js **18+** (for the web UI). Additionally, `uv` for seamless package installation. 
+### 1. Configuring the environment
+```bash
+uv venv
+source .venv/bin/activate
+uv sync
+cp .env.example .env      # add LLM API key + JSEARCH_API_KEY
+```
+
+### 2. Running the API
+```bash
+# start backend server
+uvicorn src.api:app --reload --port 8000
+```
+
+### 3. Accessing the web console
+```bash
+cd web
+npm install
+npm run dev
 ```
