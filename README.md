@@ -11,7 +11,7 @@
 </p>
 
 
-> **Note**: Declaration for generative AI use - [@nooroid](https://github.com/nooroid) is the alias I have given to my personal autonomous coding agent running inside pi. Commits attributed to it were agent-authored; I have reviewed and tested every change, making corrections along the way. An ADR for the project can be found in [`DECISION_LOG.md`](./DECISION_LOG.md).
+> **Note**: Declaration for generative AI use - [@nooroid](https://github.com/nooroid) is the alias I have given to my personal autonomous coding agent running inside pi. Commits attributed to it were agent-authored; I have reviewed and tested every change, making corrections along the way. Architectural decisions for the project are logged in [`DECISION_LOG.md`](./DECISION_LOG.md).
 
 
 ## Table of contents
