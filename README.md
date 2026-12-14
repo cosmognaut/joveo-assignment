@@ -129,7 +129,7 @@ python scripts/generate_samples.py
 
 ## Testing & offline eval suite
 
-All unit tests and deterministic evaluations run completely offline with zero LLM or JSearch API calls. For more details on what these deterministic evals are, refer to the writeup or [`tests/test_evals.py`](./tests/test_evals.py).
+All unit tests and deterministic evaluations run completely offline with zero LLM or JSearch API calls. For more details on what these deterministic evals are, refer to [the writeup](./writeup.pdf) or [`tests/test_evals.py`](./tests/test_evals.py).
 
 ```bash
 # Backend unit tests + deterministic offline evals (52 passed, 4 skipped by default)
@@ -151,7 +151,7 @@ What is covered:
   ```
 
 ## Known limitations
-Some of the known limitations for vedette are listed below. For deeper rationale and architectural tradeoffs behind these design choices, refer to the writeup and [`DECISION_LOG.md`](./DECISION_LOG.md).
+Some of the known limitations for vedette are listed below. For deeper rationale and architectural tradeoffs behind these design choices, refer to [the writeup](./writeup.pdf) and [`DECISION_LOG.md`](./DECISION_LOG.md).
 
 - **Binary relevance filtering (`relevant: bool`) variance:** `PostingAnalysis` currently emits a single binary boolean without sub-criteria or rationale, causing run-to-run variance on borderline titles across identical postings (e.g., `25` vs. `36` kept out of `44` cached NYC listings). I can replace this with a 4-point structured rubric (`role`, `seniority`, `work_mode`, `location`) plus a one-line `exclusion_reason` so thresholds are tunable in Python and inspectable in the UI. This would be a high signal addition to the project.
 - **Ephemeral in-memory persistence & unauthenticated `user_id`:** `build_graph()` uses LangGraph's `InMemorySaver` and `InMemoryStore`. Active HITL sessions, preference memory, and `?run=<thread_id>` permalinks reset whenever FastAPI restarts, and the API must run with `--workers 1` so `/resume` and `?run=` hit the same process state. We can back both with Postgres/SQLite and derive `user_id` from JWT claims.
