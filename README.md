@@ -1,5 +1,9 @@
 <p align="center">
-    <img src="./assets/vedette-wordmark.svg" alt="vedette wordmark" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/vedette-wordmark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/vedette-wordmark-light.svg" />
+    <img src="./assets/vedette-wordmark-light.svg" alt="vedette wordmark" />
+  </picture>
 </p>
 <div align="center">
     <h1 align="center">vedette <a href="https://vedette.ishu.foo/"><img src="https://img.shields.io/badge/visit-vedette.ishu.foo-07daf2?labelColor=0d1117" alt="live console" /></a> </h1>
