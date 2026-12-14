@@ -5,14 +5,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from langgraph.types import Command
-
-from agent.graph import build_graph
-from agent.markdown import build_brief_json, render_markdown
-from agent.schemas import ComputedStats, JobPosting, MarketBrief
-
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES_DIR = ROOT / "samples"
+if str(ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(ROOT / "src"))
+
+from langgraph.types import Command  # noqa: E402
+
+from agent.graph import build_graph  # noqa: E402
+from agent.markdown import build_brief_json, render_markdown  # noqa: E402
+from agent.schemas import ComputedStats, JobPosting, MarketBrief  # noqa: E402
 
 
 def _write_json(path: Path, payload: Any) -> None:
